@@ -89,7 +89,7 @@ async function installRpmRoutes(page: import("@playwright/test").Page) {
 }
 
 async function openRpmPackages(page: import("@playwright/test").Page) {
-  await page.getByRole("link", { name: "Content", exact: true }).click();
+  await page.getByRole("link", { name: "Plugins & Content", exact: true }).click();
   await page.getByLabel("Filter content types").fill("rpm");
   await page.getByRole("button", { name: /^Packages/ }).click();
   const drawer = page.getByRole("dialog", { name: "RPM Packages content" });

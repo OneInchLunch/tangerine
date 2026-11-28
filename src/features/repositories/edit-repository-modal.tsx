@@ -3,7 +3,7 @@ import { useCanConfigureSigning } from "@/hooks/use-can-configure-signing";
 import { scopeRepositoryAction } from "@/api/gateway";
 import { useScopedSession } from "@/hooks/use-scoped-session";
 import type { RepositoryDetail } from "@/api/types";
-import { FormError } from "@/components/ui/alert";
+import { FormError, InlineAlert } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Modal, ModalCancelButton } from "@/components/ui/modal";
@@ -11,6 +11,8 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { queryKeys } from "@/lib/query-keys";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { repositoryAutopublishSupport } from "@/lib/repositories";
+import { repositorySupportsCheckpoints } from "@/lib/plugins";
+import { useRemoteContentPolicy } from "@/hooks/use-repository-policy";
 import { Pencil } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { RepositoryFormFields, type RepositoryFormValue } from "./repository-form-fields";
@@ -35,6 +37,10 @@ export function EditRepositoryModal({
   const { csrfToken: scopeToken } = useScopedSession();
   const repositoryType = repositoryTypeFromHref(href);
   const autopublishSupport = repositoryAutopublishSupport(repositoryType);
+  const contentPolicy = useRemoteContentPolicy(repository.remote ?? undefined);
+  const checkpointSupported = repositorySupportsCheckpoints(repositoryType);
+  const checkpointUnavailable = checkpointSupported && contentPolicy.onDemand;
+  const showCheckpoints = checkpointSupported && !checkpointUnavailable && !contentPolicy.isLoading;
   const form = useFormState<RepositoryFormValue>({
     name: repository.name,
     description: repository.description ?? "",
@@ -92,11 +98,20 @@ export function EditRepositoryModal({
     }
     setValidationError(null);
     const retainVersionsValue = retainVersions.trim() ? Number(retainVersions) : null;
-    const retainCheckpointsValue = retainCheckpoints.trim() ? Number(retainCheckpoints) : null;
+    const retainCheckpointsValue = showCheckpoints
+      ? retainCheckpoints.trim()
+        ? Number(retainCheckpoints)
+        : null
+      : contentPolicy.isLoading
+        ? (repository.retain_checkpoints ?? null)
+        : checkpointSupported
+          ? null
+          : (repository.retain_checkpoints ?? null);
     if (
       (retainVersionsValue !== null &&
         (!Number.isInteger(retainVersionsValue) || retainVersionsValue < 1)) ||
-      (retainCheckpointsValue !== null &&
+      (showCheckpoints &&
+        retainCheckpointsValue !== null &&
         (!Number.isInteger(retainCheckpointsValue) || retainCheckpointsValue < 1))
     ) {
       setValidationError("Retention values must be positive whole numbers.");
@@ -183,21 +198,28 @@ export function EditRepositoryModal({
               Leave blank to retain every version. Otherwise keep the newest N versions.
             </p>
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="edit-repository-retain-checkpoints">Retain checkpoints</Label>
-            <Input
-              id="edit-repository-retain-checkpoints"
-              type="number"
-              min={1}
-              value={retainCheckpoints}
-              onChange={(event) => setRetainCheckpoints(event.target.value)}
-              placeholder="All checkpoints"
-            />
-            <p className="text-meta text-zinc-400 dark:text-zinc-500">
-              Leave blank to retain every checkpoint publication.
-            </p>
-          </div>
+          {showCheckpoints ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-repository-retain-checkpoints">Retain checkpoints</Label>
+              <Input
+                id="edit-repository-retain-checkpoints"
+                type="number"
+                min={1}
+                value={retainCheckpoints}
+                onChange={(event) => setRetainCheckpoints(event.target.value)}
+                placeholder="All checkpoints"
+              />
+              <p className="text-meta text-zinc-400 dark:text-zinc-500">
+                Leave blank to retain every checkpoint publication.
+              </p>
+            </div>
+          ) : null}
         </div>
+        {checkpointUnavailable ? (
+          <InlineAlert tone="warning" title="Checkpoints are unavailable">
+            <p className="text-meta">{contentPolicy.reason}</p>
+          </InlineAlert>
+        ) : null}
         {error ? <FormError>{error}</FormError> : null}
       </form>
     </Modal>

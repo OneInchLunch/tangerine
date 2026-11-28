@@ -1,5 +1,6 @@
 import { listAllResource, listResource, openApiSchema, pulpApi } from "@/api/resources";
 import type {
+  ContentGuard,
   Distribution,
   DistributionDetail,
   ObjectRolesResponse,
@@ -16,6 +17,7 @@ import {
   keepPreviousData,
   useInfiniteQuery,
   useMutation,
+  useQueries,
   useQuery,
   useQueryClient,
   type QueryKey,
@@ -41,6 +43,17 @@ import {
   type ProviderPayload,
 } from "@/api/gateway";
 import { getConfig } from "@/lib/config";
+import { pluginIsVisible } from "@/lib/content-visibility";
+import type { ContentTypeEntry } from "@/lib/content-types";
+import { repositoryFilterTypes } from "@/lib/plugins";
+import {
+  deleteTelemetryData,
+  fetchPulpServices,
+  fetchTelemetryConsent,
+  fetchTelemetryStatus,
+  setTelemetryConsent,
+  telemetryEnabled,
+} from "@/lib/telemetry";
 import { queryKeys } from "@/lib/query-keys";
 import type { VulnerabilityReport } from "@/lib/vulnerabilities";
 import { ACTIVE_TASK_STATE_FILTER, isTerminalTask } from "@/lib/task-state";
@@ -48,6 +61,7 @@ import { useMemo, useState } from "react";
 
 const FIFTEEN_SECONDS = 15_000;
 const THIRTY_SECONDS = 30_000;
+const FIVE_MINUTES = 5 * 60_000;
 const LOAD_MORE_PAGE_SIZE = 50;
 
 /** Runtime-configurable polling interval (defaults to 3s). */
@@ -93,6 +107,89 @@ export function useCount(resource: string) {
   });
 }
 
+/**
+ * Decide which content plugins have anything to browse: a repository of the
+ * plugin type or at least one content unit. Content counts are only requested
+ * for plugins without repositories, so active plugins stay cheap.
+ */
+export function useContentPluginAvailability(
+  groups: Array<{ plugin: string; entries: ContentTypeEntry[] }>,
+  repositoryPrns?: string[],
+) {
+  const scoped = Array.isArray(repositoryPrns);
+  const prns = scoped
+    ? repositoryPrns.length > 0
+      ? repositoryPrns.join(",")
+      : "prn:none"
+    : undefined;
+  const repositoryQueries = useQueries({
+    queries: groups.map((group) => {
+      const types = repositoryFilterTypes(group.plugin);
+      return {
+        queryKey: queryKeys.counts.repositories(types, prns),
+        queryFn: () =>
+          types.length === 0
+            ? Promise.resolve(0)
+            : listResource<unknown>("repositories", {
+                pulp_type__in: types.join(","),
+                ...(prns ? { prn__in: prns } : {}),
+                limit: 1,
+                offset: 0,
+              }).then((page) => page.count),
+        // Inventory counts are invalidated by repository and content writes;
+        // keep them warm so returning to the content page does not refire
+        // dozens of small requests.
+        staleTime: FIVE_MINUTES,
+      };
+    }),
+  });
+
+  // Repository-scoped sessions can only browse content through assigned
+  // repositories, so the repository count is the whole availability signal.
+  const contentTargets = scoped
+    ? []
+    : groups.flatMap((group, index) => (repositoryQueries[index].data === 0 ? group.entries : []));
+  const contentQueries = useQueries({
+    queries: contentTargets.map((entry) => ({
+      queryKey: queryKeys.counts.resource(entry.key),
+      queryFn: () => pulpApi.count(entry.key),
+      staleTime: FIVE_MINUTES,
+    })),
+  });
+
+  const contentCounts = new Map<string, number | undefined>();
+  contentTargets.forEach((entry, index) => {
+    contentCounts.set(entry.key, contentQueries[index]?.data);
+  });
+
+  const repositoryCounts = new Map<string, number | undefined>();
+  for (const [index, group] of groups.entries()) {
+    const repository = repositoryQueries[index];
+    repositoryCounts.set(group.plugin, repository.isError ? undefined : repository.data);
+  }
+
+  const visible = new Set<string>();
+  for (const [index, group] of groups.entries()) {
+    const repository = repositoryQueries[index];
+    if (
+      pluginIsVisible({
+        repositoryCount: repository.isError ? undefined : repository.data,
+        contentCounts: scoped ? [] : group.entries.map((entry) => contentCounts.get(entry.key)),
+      })
+    ) {
+      visible.add(group.plugin);
+    }
+  }
+
+  // The list renders only after both waves settle, so the visibility set is
+  // final and plugins never appear and then disappear.
+  const isLoading =
+    repositoryQueries.some((query) => query.isPending) ||
+    contentQueries.some((query) => query.isPending);
+
+  return { visible, isLoading, repositoryCounts };
+}
+
 export function useRecentTasks(limit = 8, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: queryKeys.tasks.recent(limit),
@@ -122,6 +219,41 @@ export function useActiveTaskCount(options: { enabled?: boolean } = {}) {
       pulpApi.tasks({ limit: 1, offset: 0, state__in: ACTIVE_TASK_STATE_FILTER }, { signal }),
     refetchInterval: (query) =>
       (query.state.data?.count ?? 0) > 0 ? pollInterval() : pollInterval(5),
+    enabled: options.enabled ?? true,
+  });
+}
+
+/**
+ * Count total and failed tasks in a window. Pulp has no aggregation endpoint,
+ * so this uses two lightweight `limit=1` requests that return only `count`.
+ */
+export function useTaskStats(params: QueryParams, options: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: queryKeys.tasks.stats(params),
+    queryFn: async ({ signal }) => {
+      const [total, failed] = await Promise.all([
+        pulpApi.tasks({ ...params, limit: 1, offset: 0, fields: "pulp_href" }, { signal }),
+        pulpApi.tasks(
+          { ...params, state: "failed", limit: 1, offset: 0, fields: "pulp_href" },
+          { signal },
+        ),
+      ]);
+      return { total: total.count, failed: failed.count };
+    },
+    staleTime: THIRTY_SECONDS,
+    refetchInterval: pollInterval(10),
+    enabled: options.enabled ?? true,
+  });
+}
+
+/** Most recent failed tasks, for the dashboard's task-health card. */
+export function useRecentFailures(limit = 3, options: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: queryKeys.tasks.recentFailures(limit),
+    queryFn: ({ signal }) =>
+      pulpApi.tasks({ state: "failed", ordering: "-pulp_created", limit, offset: 0 }, { signal }),
+    staleTime: THIRTY_SECONDS,
+    refetchInterval: pollInterval(10),
     enabled: options.enabled ?? true,
   });
 }
@@ -269,6 +401,11 @@ export function useAllList<T>(
     staleTime: FIFTEEN_SECONDS,
     enabled: options.enabled ?? true,
   });
+}
+
+/** All content guards, used by the guard page and the distribution pickers. */
+export function useContentGuards(options: { enabled?: boolean } = {}) {
+  return useAllList<ContentGuard>("contentguards", {}, { enabled: options.enabled });
 }
 
 /** Repositories assigned to a repository-scoped gateway admin. */
@@ -576,5 +713,68 @@ export function useAdminCsrf(enabled = true) {
     enabled: enabled && gatewayEnabled(),
     staleTime: 5 * 60_000,
     retry: 1,
+  });
+}
+
+/** Status of the optional heartbeat agent. Disabled unless the chart enables it. */
+export function useTelemetryStatus(options: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: queryKeys.telemetry.status,
+    queryFn: ({ signal }) => fetchTelemetryStatus(signal),
+    enabled: (options.enabled ?? true) && telemetryEnabled(),
+    staleTime: THIRTY_SECONDS,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: false,
+    retry: 1,
+  });
+}
+
+/** Read-only Pulp pod/event status from the in-cluster telemetry agent. */
+export function usePulpServices(options: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: queryKeys.pulpServices,
+    queryFn: ({ signal }) => fetchPulpServices(signal),
+    enabled: (options.enabled ?? true) && telemetryEnabled(),
+    staleTime: 5_000,
+    refetchInterval: pollInterval(5),
+    refetchOnWindowFocus: false,
+    retry: 1,
+  });
+}
+
+/** Versioned consent text and the exact payload that would be sent. */
+export function useTelemetryConsentNotice(enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.telemetry.consent,
+    queryFn: ({ signal }) => fetchTelemetryConsent(signal),
+    enabled: enabled && telemetryEnabled(),
+    staleTime: 5 * 60_000,
+    retry: 1,
+  });
+}
+
+export function useSetTelemetryConsent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ granted, version }: { granted: boolean; version: string }) =>
+      setTelemetryConsent(granted, version),
+    onSuccess: (status) => {
+      queryClient.setQueryData(queryKeys.telemetry.status, status);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.telemetry.status });
+    },
+  });
+}
+
+export function useDisableAndDeleteTelemetry() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (version: string) => {
+      await setTelemetryConsent(false, version);
+      await deleteTelemetryData();
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.telemetry.status });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.telemetry.consent });
+    },
   });
 }

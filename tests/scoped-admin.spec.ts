@@ -405,12 +405,18 @@ test("a scoped admin sees only assigned repositories and no admin navigation", a
   expect(state.repositoryQueries.some((query) => query.includes(ASSIGNED_PRN))).toBe(true);
 
   const navigation = page.getByRole("navigation", { name: "Main navigation" });
-  for (const visible of ["Repositories", "Remotes", "Distributions", "Publications", "Content"]) {
+  for (const visible of [
+    "Repositories",
+    "Remotes",
+    "Distributions",
+    "Publications",
+    "Plugins & Content",
+  ]) {
     await expect(navigation.getByRole("link", { name: visible, exact: true })).toBeVisible();
   }
   for (const hidden of [
     "Tasks",
-    "Workers",
+    "Pulp Services",
     "Operations",
     "Users",
     "Groups",
@@ -580,6 +586,7 @@ test("a viewer gets read-only repository detail and denied content routes", asyn
     "Edit",
     "Sync",
     "Delete",
+    "Modify content",
     "Sync repository",
     "Add distribution",
     "Create distribution",

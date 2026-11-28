@@ -115,7 +115,7 @@ export function ContentUploadDialog({
         await waitForTask(response.task);
       }
     },
-    invalidation: [queryKeys.apiList.endpoint(contentType.key)],
+    invalidation: [queryKeys.apiList.endpoint(contentType.key), queryKeys.counts.all],
     successMessage: "Content uploaded",
     errorMode: "inline",
     onSuccess: onClose,

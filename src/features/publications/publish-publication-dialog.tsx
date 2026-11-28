@@ -2,14 +2,15 @@ import { repositoryTypeFromHref } from "@/api/resources";
 import { useCanConfigureSigning } from "@/hooks/use-can-configure-signing";
 import { useScopedSession } from "@/hooks/use-scoped-session";
 import type { Repository, RepositoryVersion, SigningService } from "@/api/types";
-import { FormError } from "@/components/ui/alert";
+import { FormError, InlineAlert } from "@/components/ui/alert";
 import { DescriptorFields } from "@/components/ui/descriptor-fields";
 import { Label } from "@/components/ui/label";
 import { Modal, ModalCancelButton } from "@/components/ui/modal";
 import { Combobox } from "@/components/ui/combobox";
 import { Spinner } from "@/components/ui/spinner";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { useLoadMoreList, useRepository } from "@/hooks/queries";
+import { useLoadMoreList, useRepository, useStatus } from "@/hooks/queries";
+import { useRemoteContentPolicy } from "@/hooks/use-repository-policy";
 import { useListSearch } from "@/hooks/use-list-search";
 import {
   buildDescriptorBody,
@@ -42,15 +43,24 @@ export function PublishPublicationDialog({
   const { prns: scopedPrns } = useScopedSession();
   const [selectedRepository, setSelectedRepository] = useState(repositoryHref ?? "");
   const repositorySearchSearch = useListSearch();
+  const status = useStatus();
+  const installedComponents = useMemo(
+    () => new Set((status.data?.versions ?? []).map((item) => item.component)),
+    [status.data],
+  );
+  const publicationTypes = useMemo(
+    () => publicationRepositoryPulpTypes(installedComponents),
+    [installedComponents],
+  );
   const repositories = useLoadMoreList<Repository>(
     "repositories",
     {
-      pulp_type__in: publicationRepositoryPulpTypes().join(","),
+      pulp_type__in: publicationTypes.join(","),
       name__contains: repositorySearchSearch.queryParam,
       prn__in: scopedPrns?.join(","),
       ordering: "name",
     },
-    { enabled: !repositoryHref },
+    { enabled: !repositoryHref && Boolean(status.data) },
   );
   const repository = useRepository(selectedRepository || undefined);
   const currentRepository = repositoryHref
@@ -59,6 +69,12 @@ export function PublishPublicationDialog({
   const selectedRepositoryData = repositoryHref ? repository.data : currentRepository;
   const repositoryType = repositoryTypeFromHref(selectedRepository);
   const canConfigureSigning = useCanConfigureSigning();
+  const contentPolicy = useRemoteContentPolicy(
+    typeof selectedRepositoryData?.remote === "string" ? selectedRepositoryData.remote : undefined,
+  );
+  // Checkpoints are unsafe for lazy content and the policy is unknown while the
+  // remote loads, so hide the field until the remote is resolved.
+  const checkpointBlocked = contentPolicy.onDemand || contentPolicy.isLoading;
   const fields = useMemo(
     () => publicationFieldsForRepositoryType(repositoryType),
     [repositoryType],
@@ -66,8 +82,13 @@ export function PublishPublicationDialog({
   // Signing is a maintainer-only trust operation; hide the selector from other
   // sessions even though the gateway also rejects signing fields for them.
   const visibleFields = useMemo(
-    () => fields.filter((field) => field.type !== "signing-service" || canConfigureSigning),
-    [fields, canConfigureSigning],
+    () =>
+      fields.filter(
+        (field) =>
+          (field.type !== "signing-service" || canConfigureSigning) &&
+          (field.key !== "checkpoint" || !checkpointBlocked),
+      ),
+    [fields, canConfigureSigning, checkpointBlocked],
   );
   const hasSigningService = visibleFields.some((field) => field.type === "signing-service");
   const signingServices = useLoadMoreList<SigningService>(
@@ -86,6 +107,7 @@ export function PublishPublicationDialog({
     initialDescriptorValues(visibleFields),
   );
   const [error, setError] = useState<string | null>(null);
+  const checkpointEnabled = !checkpointBlocked && Boolean(values.checkpoint);
   const dirty =
     selectedRepository !== (repositoryHref ?? "") ||
     (Boolean(versionHref) && version !== versionHref) ||
@@ -101,6 +123,17 @@ export function PublishPublicationDialog({
       setVersion(selectedRepositoryData.latest_version_href);
     }
   }, [selectedRepositoryData?.latest_version_href, version]);
+
+  // Pulp creates checkpoint publications from the repository, not a version.
+  useEffect(() => {
+    if (!checkpointEnabled) {
+      return;
+    }
+    const latest = selectedRepositoryData?.latest_version_href;
+    if (latest && version !== latest) {
+      setVersion(latest);
+    }
+  }, [checkpointEnabled, selectedRepositoryData?.latest_version_href, version]);
 
   const versionOptions = (versions.data?.results ?? []).flatMap((item) =>
     item.pulp_href ? [{ value: item.pulp_href, label: `Version ${item.number ?? "?"}` }] : [],
@@ -121,7 +154,7 @@ export function PublishPublicationDialog({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selectedRepository || !version) {
+    if (!selectedRepository || (!version && !checkpointEnabled)) {
       setError("Select a repository and version to publish.");
       return;
     }
@@ -129,7 +162,11 @@ export function PublishPublicationDialog({
     try {
       const body = buildDescriptorBody(visibleFields, values);
       publish.mutate(
-        { repositoryHref: selectedRepository, versionHref: version, settings: body },
+        {
+          repositoryHref: selectedRepository,
+          versionHref: checkpointEnabled ? undefined : version,
+          settings: body,
+        },
         { onSuccess: onClose },
       );
     } catch (caught) {
@@ -183,9 +220,12 @@ export function PublishPublicationDialog({
             searchValue={repositorySearchSearch.input}
             onSearchChange={repositorySearchSearch.setInput}
             searchPlaceholder="Search repositories…"
-            isLoading={repositories.isLoading}
-            isError={repositories.isError}
-            onRetry={() => void repositories.refetch()}
+            isLoading={repositories.isLoading || status.isLoading}
+            isError={repositories.isError || status.isError}
+            onRetry={() => {
+              void status.refetch();
+              void repositories.refetch();
+            }}
             helper="Only repository types that support publications are listed."
             hasMore={repositories.hasMore}
             loadedCount={repositoryOptions.length}
@@ -206,18 +246,26 @@ export function PublishPublicationDialog({
           isError={versions.isError}
           onRetry={() => void versions.refetch()}
           helper={
-            versions.isLoading
-              ? "Loading repository versions…"
-              : versions.isError
-                ? "Could not load repository versions."
-                : "The latest version is selected by default."
+            checkpointEnabled
+              ? "Checkpoint publications always use the repository's latest version."
+              : versions.isLoading
+                ? "Loading repository versions…"
+                : versions.isError
+                  ? "Could not load repository versions."
+                  : "The latest version is selected by default."
           }
           hasMore={versions.hasMore}
           loadedCount={versionOptions.length}
           totalCount={versions.total}
           onLoadMore={versions.loadMore}
-          disabled={!selectedRepository || publish.isPending}
+          disabled={!selectedRepository || publish.isPending || checkpointEnabled}
         />
+
+        {contentPolicy.onDemand ? (
+          <InlineAlert tone="warning" title="Checkpoints are unavailable for this remote">
+            <p className="text-meta">{contentPolicy.reason}</p>
+          </InlineAlert>
+        ) : null}
 
         {visibleFields.length ? (
           <div className="space-y-3 rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
@@ -232,6 +280,14 @@ export function PublishPublicationDialog({
               disabled={publish.isPending}
               signingServices={signingOptions}
             />
+            {checkpointEnabled ? (
+              <p className="text-meta text-zinc-500 dark:text-zinc-400">
+                A checkpoint publication is served only by a checkpoint distribution, at a
+                timestamped path such as <code className="font-mono">/base/20261126T120000Z/</code>.
+                The distribution&apos;s base path lists the available checkpoints; it does not serve
+                the repository root.
+              </p>
+            ) : null}
           </div>
         ) : null}
 

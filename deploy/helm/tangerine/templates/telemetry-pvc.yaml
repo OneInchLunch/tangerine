@@ -1,0 +1,17 @@
+{{- if and (include "tangerine.telemetryEnabled" .) (not .Values.telemetry.storage.existingClaim) -}}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "tangerine.telemetryName" . }}-data
+  labels:
+    {{- include "tangerine.telemetryLabels" . | nindent 4 }}
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: {{ .Values.telemetry.storage.size }}
+  {{- with .Values.telemetry.storage.storageClassName }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+{{- end }}

@@ -1,3 +1,60 @@
+{{- $config := deepCopy (default (dict) .Values.config) -}}
+{{- $mode := include "tangerine.telemetryMode" . -}}
+{{- $_ := set $config "telemetry" (dict "enabled" (ne $mode "disabled") "mode" $mode "privacyUrl" (default "" .Values.telemetry.privacyUrl)) -}}
+{{- /*
+  Inspect the Pulp Operator CR at Helm render time. `lookup` returns nothing
+  under `helm template` or GitOps, so the UI distinguishes "unknown" from a
+  genuinely missing CA bundle. Guard the Pulp lookup with a CRD lookup so a
+  non-operator deployment (for example an all-in-one Pulp deployment) still
+  renders.
+*/ -}}
+{{- $trustValues := default (dict) .Values.pulpTrust -}}
+{{- $storageValues := default (dict) .Values.pulpStorage -}}
+{{- $pulpCrValues := default (dict) .Values.pulpCr -}}
+{{- $pulpTrust := dict "known" true "applicable" false "required" (default true $trustValues.required) "mountTrustedCa" false "configMapKey" "" "bundlePresent" false "bundleBytes" 0 -}}
+{{- $pulpStorage := dict "known" false "backend" "unknown" -}}
+{{- if and $storageValues.backend (has $storageValues.backend (list "file" "s3" "azure")) -}}
+  {{- $_ := set $pulpStorage "known" true -}}
+  {{- $_ := set $pulpStorage "backend" $storageValues.backend -}}
+{{- end -}}
+{{- $pulpNamespace := default .Release.Namespace $pulpCrValues.namespace -}}
+{{- $pulpName := default "pulp" $pulpCrValues.name -}}
+{{- $pulpCrd := lookup "apiextensions.k8s.io/v1" "CustomResourceDefinition" "" "pulps.repo-manager.pulpproject.org" -}}
+{{- if $pulpCrd -}}
+  {{- $pulpCr := lookup "repo-manager.pulpproject.org/v1" "Pulp" $pulpNamespace $pulpName -}}
+  {{- if $pulpCr -}}
+    {{- $_ := set $pulpTrust "applicable" true -}}
+    {{- $storageType := "" -}}
+    {{- if $pulpCr.status.storage_type -}}
+      {{- $storageType = toString $pulpCr.status.storage_type -}}
+    {{- else if $pulpCr.spec.storage_type -}}
+      {{- $storageType = toString $pulpCr.spec.storage_type -}}
+    {{- end -}}
+    {{- if has $storageType (list "file" "s3" "azure") -}}
+      {{- $_ := set $pulpStorage "known" true -}}
+      {{- $_ := set $pulpStorage "backend" $storageType -}}
+    {{- end -}}
+    {{- $mount := default false $pulpCr.spec.mount_trusted_ca -}}
+    {{- $key := default "" $pulpCr.spec.mount_trusted_ca_configmap_key -}}
+    {{- $_ := set $pulpTrust "mountTrustedCa" $mount -}}
+    {{- $_ := set $pulpTrust "configMapKey" $key -}}
+    {{- if and $mount $key -}}
+      {{- $parts := splitList ":" $key -}}
+      {{- if eq (len $parts) 2 -}}
+        {{- $trustedConfigMap := lookup "v1" "ConfigMap" $pulpNamespace (index $parts 0) -}}
+        {{- if $trustedConfigMap -}}
+          {{- $bundle := index (default (dict) $trustedConfigMap.data) (index $parts 1) -}}
+          {{- if $bundle -}}
+            {{- $_ := set $pulpTrust "bundlePresent" true -}}
+            {{- $_ := set $pulpTrust "bundleBytes" (len $bundle) -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $_ := set $config "pulpTrust" $pulpTrust -}}
+{{- $_ := set $config "pulpStorage" $pulpStorage -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -6,4 +63,4 @@ metadata:
     {{- include "tangerine.labels" . | nindent 4 }}
 data:
   config.json: |
-    {{- toPrettyJson .Values.config | nindent 4 }}
+    {{- toPrettyJson $config | nindent 4 }}

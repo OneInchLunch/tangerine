@@ -29,7 +29,7 @@ Primary assumptions:
 - Playwright for end-to-end tests
 - Docker + nginx for static hosting
 - Helm for Kubernetes, with Traefik ingress defaults
-- Python 3.12 for the optional SSO gateway
+- Python 3.15 for the optional SSO gateway and telemetry agent
 
 Node requirement: `>= 22.12`.
 
@@ -106,9 +106,11 @@ tests/                   Playwright specs and Node unit tests
 
 `/`, `/login`, `/repositories`, `/repositories/detail`, `/remotes`,
 `/remotes/new`, `/remotes/detail`, `/distributions`, `/distributions/detail`,
-`/publications`, `/content`, `/tasks`, `/tasks/$taskId`, `/workers`,
-`/operations`, `/import-export/{pulp-export,filesystem-export,pulp-import}`,
-`/users`, `/groups`, `/roles`, `/signing`, `/plugins`, `/api-admin`, `/settings`.
+`/publications`, `/content`, `/artifacts`, `/tasks`, `/tasks/$taskId`,
+`/workers` (Pulp Services), `/operations`,
+`/import-export/{pulp-export,filesystem-export,pulp-import}`, `/users`,
+`/groups`, `/roles`, `/signing`, `/content-guards`, `/api-admin`, `/settings`.
+The `/plugins` route was merged into `/content` and redirects there.
 
 Detail screens use `?href=<pulp_href>`. Lists keep `?q=`, `?page=`, `?per=`, and
 `?sort=` in the URL. Content uses `?plugin=`, `?type=`, `?view=units`,

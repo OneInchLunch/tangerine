@@ -7,5 +7,23 @@
   "passwordLoginEnabled": true,
   "ssoManagedGroup": null,
   "pollIntervalMs": 3000,
-  "extraVersion": ""
+  "extraVersion": "",
+  "telemetry": {
+    "enabled": false,
+    "mode": "disabled",
+    "privacyUrl": null
+  },
+  "pulpTrust": {
+    "known": false,
+    "applicable": false,
+    "required": true,
+    "mountTrustedCa": false,
+    "configMapKey": null,
+    "bundlePresent": false,
+    "bundleBytes": null
+  },
+  "pulpStorage": {
+    "known": false,
+    "backend": "unknown"
+  }
 }

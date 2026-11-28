@@ -26,8 +26,38 @@ Images are published on Docker Hub:
 | --- | --- |
 | `oneinchlunch/tangerine-ui` | Static UI served by nginx |
 | `oneinchlunch/tangerine-gateway` | Optional OIDC gateway for SSO |
+| `oneinchlunch/tangerine-telemetry-agent` | Optional anonymous heartbeat agent |
 
-Both are public. Pin `image.tag` to a release rather than relying on `latest`.
+All three are public. Pin `image.tag` to a release rather than relying on `latest`.
+
+The telemetry image is only pulled when `telemetry.mode` is `prompt`.
+
+## Telemetry
+
+Telemetry is prompt-only by default: the agent is deployed, but nothing is sent until an
+administrator reviews the notice and allows it. The agent has a PVC and is exposed on the
+Tangerine host at `/telemetry`; the browser never talks to the public ingest server.
+
+```yaml
+telemetry:
+  mode: prompt                 # disabled | prompt
+  endpoint: https://tel-d913dj1dasf11f3.oneinchlunch.com
+  environment: prod            # dev | prod
+  privacyUrl: https://docs.oneinchlunch.com/privacy/
+```
+
+`endpoint` is required whenever the mode is `prompt`. The first administrator who signs in sees a
+non-blocking notice with the exact payload and the full privacy policy; nothing is sent before
+**Allow anonymous usage**. Administrators can turn sharing off or delete sent data from
+**Settings → Telemetry**. The `enabled` auto-consent mode was removed; `disabled` renders no agent.
+
+The agent calls Pulp to validate the administrator session and to collect the
+version/plugin facts. Its NetworkPolicy allows egress to Pulp, but the Pulp
+NetworkPolicy must also allow the `tangerine-telemetry` pod; with Pulp Operator
+that policy is managed outside this chart. The chart adds the matching gateway
+NetworkPolicy rule so SSO sessions can be validated.
+
+See [docs/telemetry.md](../../../docs/telemetry.md) and [PRIVACY.md](../../../PRIVACY.md).
 
 ## Companion Pulp chart
 
@@ -166,6 +196,13 @@ See `values.yaml` for the full set. Notable options:
 - `podSecurityContext`, `securityContext`
 - `podDisruptionBudget.enabled`
 - `networkPolicy.enabled`
+- `telemetry.mode`, `telemetry.endpoint`, `telemetry.environment`, `telemetry.privacyUrl`
+- `telemetry.image.repository`, `telemetry.image.tag`
+- `telemetry.pulpUrl`, `telemetry.heartbeatIntervalSeconds`
+- `telemetry.storage.size`, `telemetry.storage.storageClassName`,
+  `telemetry.storage.existingClaim`
+- `telemetry.networkPolicy.enabled`, `telemetry.networkPolicy.allowedNamespaces`,
+  `telemetry.networkPolicy.pulpNamespace`
 - `gateway.superadminGroup`, `gateway.adminGroup`, `gateway.managedGroup`
 - `gateway.rateLimitPerMinute`, `gateway.rateLimitBurst`,
   `gateway.rateLimitGlobalPerMinute`, `gateway.trustedProxies`

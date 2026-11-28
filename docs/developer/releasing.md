@@ -52,6 +52,37 @@ Recommended cadence:
 - [ ] Changelog updated.
 - [ ] Public tree reviewed, committed as one snapshot, tagged, and pushed.
 
+## Repository metadata
+
+Keep the GitHub About panel and social preview aligned with the release:
+
+- **Description:** “Tangerine — a modern, full-admin web console for Pulp 3 with
+  an optional OIDC/SSO gateway, Helm charts, and repository-scoped RBAC.”
+- **Homepage:** `https://docs.oneinchlunch.com/`
+- **Topics:** `pulp`, `pulp3`, `pulp-ui`, `pulp-admin`, `web-console`,
+  `admin-dashboard`, `repository-management`, `artifact-repository`,
+  `self-hosted`, `react`, `typescript`, `helm`, `kubernetes`, `sso`, `oidc`,
+  `openid-connect`, `keycloak`, `entra-id`, `google-workspace`, `rbac`.
+- **Social preview:** upload `docs/images/social-preview.png` (1280×640).
+
+These are repository settings, not files; a maintainer with administration
+access applies them when the public repository is prepared.
+
+## Documentation site
+
+The public documentation is a prebuilt MkDocs Material site:
+
+```sh
+python -m venv .venv-docs
+.venv-docs/bin/pip install -r requirements-docs.txt
+.venv-docs/bin/mkdocs build --strict
+```
+
+Publish the contents of `site/` to the `gh-pages` branch. The draft preview uses
+`site_url: https://oneinchlunch.github.io/tangerine-public-test/`; the production
+site uses `https://docs.oneinchlunch.com/`. Keep the privacy page at `/privacy/`
+so the chart's `telemetry.privacyUrl` stays valid.
+
 ## Contributing to a release
 
 External contributions are welcome as issues and pull requests. To keep the

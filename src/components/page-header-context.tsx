@@ -57,16 +57,16 @@ const ROUTE_HEADERS: Record<string, PageHeaderInfo> = {
     description: "Published content endpoints that clients can consume from the Pulp content app.",
   },
   "/content": {
-    title: "Content",
-    description: "Browse every content type exposed by the installed Pulp plugins.",
+    title: "Plugins & Content",
+    description: "Installed plugins, their usage, and the content types each one exposes.",
   },
   "/tasks": {
     title: "Tasks",
     description: "Track synchronous and asynchronous work executed by Pulp workers.",
   },
   "/workers": {
-    title: "Workers",
-    description: "Pulp workers that heartbeat with the application and execute tasks.",
+    title: "Pulp Services",
+    description: "Pulp pods and the application workers that execute tasks.",
   },
   "/operations": {
     title: "Operations",

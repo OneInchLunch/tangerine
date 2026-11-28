@@ -81,7 +81,7 @@ test("content can be filtered by one or more repositories", async ({ page }) => 
   const contentRequests: string[] = [];
   await installRepositoryRoutes(page, contentRequests);
 
-  await page.getByRole("link", { name: "Content", exact: true }).click();
+  await page.getByRole("link", { name: "Plugins & Content", exact: true }).click();
   await page.getByLabel("Filter content types").fill("file");
   await page.getByRole("button", { name: /^Files/ }).click();
 
@@ -171,7 +171,7 @@ test("the repository filter also scopes grouped packages", async ({ page }) => {
     });
   });
 
-  await page.getByRole("link", { name: "Content", exact: true }).click();
+  await page.getByRole("link", { name: "Plugins & Content", exact: true }).click();
   await page.getByLabel("Filter content types").fill("rpm");
   await page.getByRole("button", { name: /^Packages/ }).click();
 

@@ -16,7 +16,7 @@ test("file content can be uploaded through the content browser", async ({ page }
   const repo = (await repoResponse.json()) as { pulp_href: string };
 
   try {
-    await page.getByRole("link", { name: "Content", exact: true }).click();
+    await page.getByRole("link", { name: "Plugins & Content", exact: true }).click();
     await page.getByLabel("Filter content types").fill("file");
     await page
       .getByRole("button", { name: /^Files/ })
@@ -25,6 +25,11 @@ test("file content can be uploaded through the content browser", async ({ page }
     await page.getByRole("button", { name: "Upload content" }).click();
     const dialog = page.getByRole("dialog", { name: /Upload files/ });
     await expect(dialog).toBeVisible();
+    // The multipart form is generated from the live OpenAPI schema, which can
+    // take longer than the default expect timeout on a cold, remote Pulp.
+    await expect(dialog.getByLabel("Repository", { exact: true })).toBeVisible({
+      timeout: 30_000,
+    });
 
     await selectComboboxOption(dialog, "Repository", repoName, { search: repoName });
     await dialog.getByLabel(/Relative Path/).fill(relativePath);

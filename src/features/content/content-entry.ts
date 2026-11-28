@@ -1,5 +1,1 @@
-export interface ContentTypeEntry {
-  key: string;
-  plugin: string;
-  type: string;
-}
+export type { ContentTypeEntry } from "@/lib/content-types";

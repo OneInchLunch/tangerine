@@ -6,7 +6,6 @@ import { SplashScreen } from "@/components/splash";
 import { ErrorPanel } from "@/components/ui/error-panel";
 import { PageHeader } from "@/components/ui/page-header";
 import { errorMessage } from "@/lib/errors";
-import { DashboardPage } from "@/features/dashboard/dashboard-page";
 import { LoginPage } from "@/features/auth/login-page";
 import { NotFoundPage } from "@/features/not-found-page";
 import { routerBasePath, type AppConfig } from "@/lib/config";
@@ -68,7 +67,10 @@ const rootRoute = createRootRoute({
 const dashboardRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
-  component: DashboardPage,
+  component: lazyRouteComponent(
+    () => import("@/features/dashboard/dashboard-page"),
+    "DashboardPage",
+  ),
 });
 
 const loginRoute = createRoute({
@@ -167,6 +169,15 @@ const contentRoute = createRoute({
   ),
 });
 
+const artifactsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/artifacts",
+  component: withCapabilityGate(
+    "contentRead",
+    lazyRouteComponent(() => import("@/features/artifacts/artifacts-page"), "ArtifactsPage"),
+  ),
+});
+
 const tasksRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/tasks",
@@ -190,7 +201,7 @@ const workersRoute = createRoute({
   path: "/workers",
   component: withCapabilityGate(
     "tasksRead",
-    lazyRouteComponent(() => import("@/features/workers/workers-page"), "WorkersPage"),
+    lazyRouteComponent(() => import("@/features/services/services-page"), "PulpServicesPage"),
   ),
 });
 
@@ -272,10 +283,21 @@ const signingRoute = createRoute({
   ),
 });
 
-const pluginsRoute = createRoute({
+const contentGuardsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/content-guards",
+  component: withAdminGate(
+    lazyRouteComponent(
+      () => import("@/features/content-guards/content-guards-page"),
+      "ContentGuardsPage",
+    ),
+  ),
+});
+
+const pluginsRedirectRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/plugins",
-  component: lazyRouteComponent(() => import("@/features/plugins/plugins-page"), "PluginsPage"),
+  component: () => <Navigate to="/content" replace />,
 });
 
 const apiAdminRoute = createRoute({
@@ -304,6 +326,7 @@ const routeTree = rootRoute.addChildren([
   distributionDetailRoute,
   publicationsRoute,
   contentRoute,
+  artifactsRoute,
   tasksRoute,
   taskDetailRoute,
   workersRoute,
@@ -315,7 +338,8 @@ const routeTree = rootRoute.addChildren([
   groupsRoute,
   rolesRoute,
   signingRoute,
-  pluginsRoute,
+  contentGuardsRoute,
+  pluginsRedirectRoute,
   apiAdminRoute,
   settingsRoute,
 ]);

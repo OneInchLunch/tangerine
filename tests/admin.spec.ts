@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { friendlyTaskName } from "../src/lib/task-name";
-import { csrfToken, login, uniqueName, uniqueSuffix } from "./helpers";
+import { csrfToken, deleteResource, login, uniqueName, uniqueSuffix } from "./helpers";
 
 test("route titles and descriptions render in the top bar", async ({ page }) => {
   await login(page);
@@ -14,6 +14,8 @@ test("route titles and descriptions render in the top bar", async ({ page }) => 
     }),
   ).toBeVisible();
   await expect(main.getByRole("heading", { name: "Dashboard", exact: true })).toHaveCount(0);
+  await expect(page.getByText("Task health")).toBeVisible();
+  await expect(page.getByText("Last 7 days")).toBeVisible();
 
   await page.getByRole("link", { name: "Repositories", exact: true }).click();
   await expect(topBar.getByRole("heading", { name: "Repositories", exact: true })).toBeVisible();
@@ -35,13 +37,14 @@ test("all administration sections render", async ({ page }) => {
   const sections = [
     { link: "Remotes", heading: "Remotes" },
     { link: "Distributions", heading: "Distributions" },
-    { link: "Content", heading: "Content" },
+    { link: "Plugins & Content", heading: "Plugins & Content" },
+    { link: "Artifacts", heading: "Artifacts" },
     { link: "Operations", heading: "Operations" },
     { link: "Users", heading: "Users" },
     { link: "Groups", heading: "Groups" },
     { link: "Roles", heading: "Roles" },
     { link: "Signing", heading: "Signing" },
-    { link: "Plugins", heading: "Plugins" },
+    { link: "Content guards", heading: "Content guards" },
     { link: "Settings", heading: "Settings" },
   ];
 
@@ -51,6 +54,8 @@ test("all administration sections render", async ({ page }) => {
   }
 
   await expect(page.getByRole("navigation", { name: "Settings sections" })).toBeVisible();
+  await expect(page.locator("#app-sidebar").getByText(/^v\d+\.\d+\.\d+$/)).toBeVisible();
+  await expect(page.getByRole("main").getByText(/^v\d+\.\d+\.\d+$/)).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Runtime", exact: true })).toHaveAttribute(
     "href",
     "#settings-runtime",
@@ -116,26 +121,37 @@ test("task names are shown with friendly labels", async ({ page }) => {
   await expect(page.getByText(task.name!, { exact: true })).toBeVisible();
 });
 
-test("plugins page shows enabled and disabled components", async ({ page }) => {
+test("plugins and content share one page with installed and in-use views", async ({ page }) => {
   await login(page);
+  const csrf = await csrfToken(page);
+  const repoName = uniqueName("e2e-plugin");
+  const createRepo = await page.request.post("/pulp/api/v3/repositories/file/file/", {
+    headers: { "X-CSRFToken": csrf },
+    data: { name: repoName },
+  });
+  expect(createRepo.status()).toBe(201);
+  const repoHref = ((await createRepo.json()) as { pulp_href?: string }).pulp_href;
+  expect(repoHref).toBeTruthy();
 
-  const statusResponse = await page.request.get("/pulp/api/v3/status/");
-  expect(statusResponse.ok()).toBeTruthy();
-  const status = (await statusResponse.json()) as {
-    versions?: Array<{ component?: string }>;
-  };
-  const components = new Set((status.versions ?? []).map((item) => item.component));
-  expect(components.has("file")).toBeTruthy();
+  try {
+    await page.getByRole("link", { name: "Plugins & Content", exact: true }).click();
+    await expect(
+      page.getByRole("heading", { name: "Plugins & Content", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: "Plugins", exact: true })).toHaveCount(0);
 
-  await page.getByRole("link", { name: "Plugins", exact: true }).click();
-  await expect(page).toHaveURL(/\/ui\/plugins$/);
-  await expect(page.getByRole("heading", { name: "Plugins", exact: true })).toBeVisible();
-  await expect(page.getByText("Enabled", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("File", { exact: true })).toBeVisible();
-  await expect(page.getByText(/no REST API to install or uninstall plugins/i)).toBeVisible();
+    await page.getByRole("button", { name: "Show plugins in use in the content list" }).click();
+    await expect(page.getByLabel("Filter content types")).toBeFocused();
+    await expect(page.getByRole("button", { name: /^File\b/ })).toBeVisible();
 
-  if (!components.has("2to3_migration") || !components.has("ostree")) {
-    await expect(page.getByText("Disabled", { exact: true }).first()).toBeVisible();
+    await page.getByRole("button", { name: "Show all installed plugins" }).click();
+    const inventory = page.getByRole("dialog", { name: "Installed plugins" });
+    await expect(inventory).toBeVisible();
+    await expect(inventory.getByText("File", { exact: true })).toBeVisible();
+    await expect(inventory.getByText("In use").first()).toBeVisible();
+    await expect(inventory.getByText("Certguard")).toBeVisible();
+  } finally {
+    await deleteResource(page, csrf, repoHref!);
   }
 });
 
@@ -243,4 +259,36 @@ test("wide screens use the available width and scale meta text", async ({ page }
   expect(mainWidth).toBeGreaterThan(2200);
   expect(overflow).toBeLessThanOrEqual(1);
   expect(metaSize).toBe("13px");
+});
+
+test("content guards can be created from the administration page", async ({ page }) => {
+  await login(page);
+  const csrf = await csrfToken(page);
+  const name = uniqueName("e2e-guard");
+  let guardHref: string | null = null;
+
+  try {
+    await page.getByRole("link", { name: "Content guards", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Content guards", exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "Create content guard" }).click();
+    const dialog = page.getByRole("dialog", { name: "Create content guard" });
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel("Name").fill(name);
+    await dialog.getByRole("button", { name: "Create content guard" }).click();
+    await expect(dialog).toBeHidden({ timeout: 20_000 });
+    await expect(page.getByText("Content guard created")).toBeVisible();
+
+    const list = await page.request.get(
+      `/pulp/api/v3/contentguards/?name=${encodeURIComponent(name)}`,
+    );
+    expect(list.ok()).toBeTruthy();
+    const body = (await list.json()) as { results?: Array<{ pulp_href?: string }> };
+    guardHref = body.results?.[0]?.pulp_href ?? null;
+    expect(guardHref).toBeTruthy();
+  } finally {
+    if (guardHref) {
+      await deleteResource(page, csrf, guardHref);
+    }
+  }
 });

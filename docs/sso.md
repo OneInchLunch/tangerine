@@ -115,8 +115,8 @@ user administration. Never use a human administrator account.
 
 ```sh
 helm upgrade --install tangerine oci://registry-1.docker.io/oneinchlunch/tangerine \
-  --version 0.2.4 --namespace pulp \
-  --set image.tag=0.1.4 \
+  --version 0.3.0 --namespace pulp \
+  --set image.tag=0.2.0 \
   --set config.authMode=gateway \
   --set ingress.hosts[0].host=pulp.example.com \
   --set ingress.tls[0].secretName=pulp-tls \

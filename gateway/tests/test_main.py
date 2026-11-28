@@ -1299,6 +1299,144 @@ def test_scope_repository_patch_validates_assignment(settings, database, monkeyp
     assert denied.status_code == 403
 
 
+def test_scope_repository_modify_validates_scope_and_content(settings, database, monkeypatch):
+    _seed_scoped_admin(database)
+    token = seed_session(database)
+    resources = {
+        "/pulp/api/v3/repositories/file/file/1/": {
+            "pulp_href": "/pulp/api/v3/repositories/file/file/1/",
+            "prn": "prn:file.filerepository:one",
+        },
+        "/pulp/api/v3/repositories/file/file/2/": {
+            "pulp_href": "/pulp/api/v3/repositories/file/file/2/",
+            "prn": "prn:file.filerepository:two",
+        },
+        "/pulp/api/v3/repositories/file/file/1/versions/1/": {
+            "pulp_href": "/pulp/api/v3/repositories/file/file/1/versions/1/",
+            "repository": "/pulp/api/v3/repositories/file/file/1/",
+        },
+        "/pulp/api/v3/content/file/files/1/": {
+            "pulp_href": "/pulp/api/v3/content/file/files/1/",
+        },
+    }
+    client, created = _scope_client(
+        settings,
+        database,
+        monkeypatch,
+        groups=["sso-managed", "tangerine-admins"],
+        resources=resources,
+    )
+    client.cookies.set("tg_session", token)
+    client.cookies.set("tg_csrf", "csrf-token")
+    headers = {"Origin": "http://localhost:5173", "X-Tangerine-CSRF": "csrf-token"}
+
+    body = {
+        "base_version": "/pulp/api/v3/repositories/file/file/1/versions/1/",
+        "add_content_units": ["/pulp/api/v3/content/file/files/1/"],
+    }
+    response = client.post(
+        "/sso/scope/repository-modify",
+        headers=headers,
+        json={"href": "/pulp/api/v3/repositories/file/file/1/", "body": body},
+    )
+    assert response.status_code == 200
+    assert (
+        "POST",
+        "/pulp/api/v3/repositories/file/file/1/modify/",
+        body,
+        None,
+    ) in created[0].requests
+
+    denied = client.post(
+        "/sso/scope/repository-modify",
+        headers=headers,
+        json={"href": "/pulp/api/v3/repositories/file/file/2/", "body": body},
+    )
+    assert denied.status_code == 403
+
+    unsupported = client.post(
+        "/sso/scope/repository-modify",
+        headers=headers,
+        json={
+            "href": "/pulp/api/v3/repositories/file/file/1/",
+            "body": {**body, "autopublish": True},
+        },
+    )
+    assert unsupported.status_code == 400
+    assert unsupported.json()["detail"] == "unsupported repository modify field"
+
+    missing_unit = client.post(
+        "/sso/scope/repository-modify",
+        headers=headers,
+        json={
+            "href": "/pulp/api/v3/repositories/file/file/1/",
+            "body": {"add_content_units": ["/pulp/api/v3/content/file/files/404/"]},
+        },
+    )
+    assert missing_unit.status_code == 400
+    assert missing_unit.json()["detail"] == "content unit not found"
+
+
+def test_scope_repository_version_delete_validates_scope(settings, database, monkeypatch):
+    _seed_scoped_admin(database)
+    token = seed_session(database)
+    resources = {
+        "/pulp/api/v3/repositories/file/file/1/": {
+            "pulp_href": "/pulp/api/v3/repositories/file/file/1/",
+            "prn": "prn:file.filerepository:one",
+        },
+        "/pulp/api/v3/repositories/file/file/2/": {
+            "pulp_href": "/pulp/api/v3/repositories/file/file/2/",
+            "prn": "prn:file.filerepository:two",
+        },
+        "/pulp/api/v3/repositories/file/file/1/versions/2/": {
+            "pulp_href": "/pulp/api/v3/repositories/file/file/1/versions/2/",
+            "repository": "/pulp/api/v3/repositories/file/file/1/",
+        },
+        "/pulp/api/v3/repositories/file/file/2/versions/1/": {
+            "pulp_href": "/pulp/api/v3/repositories/file/file/2/versions/1/",
+            "repository": "/pulp/api/v3/repositories/file/file/2/",
+        },
+    }
+    client, created = _scope_client(
+        settings,
+        database,
+        monkeypatch,
+        groups=["sso-managed", "tangerine-admins"],
+        resources=resources,
+    )
+    client.cookies.set("tg_session", token)
+    client.cookies.set("tg_csrf", "csrf-token")
+    headers = {"Origin": "http://localhost:5173", "X-Tangerine-CSRF": "csrf-token"}
+
+    response = client.post(
+        "/sso/scope/repository-version",
+        headers=headers,
+        json={
+            "method": "DELETE",
+            "href": "/pulp/api/v3/repositories/file/file/1/versions/2/",
+        },
+    )
+    assert response.status_code == 200
+    assert (
+        "DELETE",
+        "/pulp/api/v3/repositories/file/file/1/versions/2/",
+        None,
+        None,
+    ) in created[0].requests
+
+    denied = client.post(
+        "/sso/scope/repository-version",
+        headers=headers,
+        json={
+            "method": "DELETE",
+            "href": "/pulp/api/v3/repositories/file/file/2/versions/1/",
+        },
+    )
+    assert denied.status_code == 403
+    assert denied.json()["detail"] == "repository is outside scope"
+
+
 def test_scope_remote_patch_and_delete_validate_every_using_repository(
     settings, database, monkeypatch
 ):

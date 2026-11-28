@@ -3,7 +3,7 @@ import {
   repositoryVersionNumber,
   resourceIdFromHref,
 } from "@/api/resources";
-import type { Publication, SigningService } from "@/api/types";
+import type { Publication, RepositoryVersion, SigningService } from "@/api/types";
 import { useApiDataPane } from "@/components/api-data-pane";
 import { Badge } from "@/components/ui/badge";
 import { BackLink } from "@/components/ui/back-link";
@@ -30,6 +30,7 @@ import {
 import { ObjectRolesCard } from "@/features/rbac/object-roles-card";
 import { ContainerTagsCard } from "./container-tags-card";
 import { EditRepositoryModal } from "./edit-repository-modal";
+import { ModifyContentModal } from "./modify-content-modal";
 import { RepositoryDistributionsCard } from "./repository-distributions-card";
 import { RepositoryVersionPanel } from "./repository-version-panel";
 import { hasOsvConfig } from "./osv-config-fields";
@@ -64,6 +65,7 @@ import {
   CheckCircle2,
   Hash,
   Layers,
+  ListPlus,
   PackageCheck,
   Pencil,
   Power,
@@ -123,10 +125,12 @@ export function RepositoryDetailPage() {
   const [syncOpen, setSyncOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
+  const [modifyOpen, setModifyOpen] = useState(false);
   const [syncTask, setSyncTask] = useState<string | null>(null);
   const [scanTask, setScanTask] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selectedVersionHref, setSelectedVersionHref] = useState<string | null>(null);
+  const [versionToDelete, setVersionToDelete] = useState<RepositoryVersion | null>(null);
   const syncTaskState = useTask(syncTask ? resourceIdFromHref(syncTask) : undefined).data?.state;
 
   useEffect(() => {
@@ -150,7 +154,9 @@ export function RepositoryDetailPage() {
 
   const { session, refresh } = useAuth();
   const canWrite = session?.capabilities?.repositoryWrite !== false;
-  const { scan, sync, autopublish, remove } = useRepositoryActions({
+  const canDeleteVersions = canWrite;
+  const canModifyContent = canWrite;
+  const { scan, sync, autopublish, remove, deleteVersion } = useRepositoryActions({
     href,
     onScanTask: setScanTask,
     onSyncTask: (task) => {
@@ -243,6 +249,24 @@ export function RepositoryDetailPage() {
     }
     setError(null);
     remove.mutate({ href });
+  }
+
+  function runDeleteVersion() {
+    if (!versionToDelete?.pulp_href) {
+      return;
+    }
+    const versionHref = versionToDelete.pulp_href;
+    deleteVersion.mutate(
+      { versionHref },
+      {
+        onSuccess: () => {
+          if (selectedVersionHref === versionHref) {
+            setSelectedVersionHref(null);
+          }
+          setVersionToDelete(null);
+        },
+      },
+    );
   }
 
   return (
@@ -408,16 +432,34 @@ export function RepositoryDetailPage() {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Layers className="size-4 text-zinc-400" />
-              Latest version content
-            </CardTitle>
-            <CardDescription>
-              {latestVersion
-                ? `Version ${latestVersion.number} was created ${formatRelative(latestVersion.pulp_created)}.`
-                : "This repository does not have any versions yet."}
-            </CardDescription>
+          <CardHeader className="flex flex-row items-start justify-between gap-3">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Layers className="size-4 text-zinc-400" />
+                Latest version content
+              </CardTitle>
+              <CardDescription>
+                {latestVersion
+                  ? `Version ${latestVersion.number} was created ${formatRelative(latestVersion.pulp_created)}.`
+                  : "This repository does not have any versions yet."}
+              </CardDescription>
+            </div>
+            {canModifyContent ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setModifyOpen(true)}
+                disabled={!latestVersionHref}
+                title={
+                  latestVersionHref
+                    ? "Add or remove content units to create a new version"
+                    : "Sync content first to create a version to modify"
+                }
+              >
+                <ListPlus className="size-3.5" />
+                Modify content
+              </Button>
+            ) : null}
           </CardHeader>
           <CardContent>
             {summaryEntries.length ? (
@@ -666,17 +708,36 @@ export function RepositoryDetailPage() {
                         {formatRelative(version.pulp_last_updated)}
                       </TableCell>
                       <TableCell>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-8"
-                          onClick={() => setSelectedVersionHref(version.pulp_href ?? null)}
-                          disabled={!version.pulp_href}
-                          title="View version snapshot"
-                          aria-label={`View version ${version.number} snapshot`}
-                        >
-                          <Camera className="size-3.5" />
-                        </Button>
+                        <div className="flex items-center justify-end gap-0.5">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-8"
+                            onClick={() => setSelectedVersionHref(version.pulp_href ?? null)}
+                            disabled={!version.pulp_href}
+                            title="View version snapshot"
+                            aria-label={`View version ${version.number} snapshot`}
+                          >
+                            <Camera className="size-3.5" />
+                          </Button>
+                          {canDeleteVersions &&
+                          version.pulp_href &&
+                          version.pulp_href !== latestVersionHref ? (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="size-8 text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/40"
+                              onClick={() => {
+                                deleteVersion.reset();
+                                setVersionToDelete(version);
+                              }}
+                              title={`Delete version ${version.number}`}
+                              aria-label={`Delete version ${version.number}`}
+                            >
+                              <Trash2 className="size-3.5" />
+                            </Button>
+                          ) : null}
+                        </div>
                       </TableCell>
                     </TableRow>
                   );
@@ -780,6 +841,51 @@ export function RepositoryDetailPage() {
         onConfirm={() => void runDelete()}
       />
 
+      <Modal
+        open={versionToDelete !== null}
+        onClose={() => {
+          if (!deleteVersion.isPending) {
+            setVersionToDelete(null);
+          }
+        }}
+        title={`Delete version ${versionToDelete?.number ?? ""}`}
+        description={`Remove version ${versionToDelete?.number ?? ""} from ${data.name}.`}
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => setVersionToDelete(null)}
+              disabled={deleteVersion.isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => void runDeleteVersion()}
+              disabled={deleteVersion.isPending}
+            >
+              {deleteVersion.isPending ? <Spinner /> : <Trash2 className="size-4" />}
+              {deleteVersion.isPending ? "Deleting…" : "Delete version"}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3 text-sm text-zinc-600 dark:text-zinc-300">
+          <p>
+            Deleting a version removes that snapshot from the repository version history. Content
+            and artifacts still referenced by another version are preserved.
+          </p>
+          <InlineAlert tone="warning" compact>
+            This cannot be undone. Pulp refuses to delete the repository&apos;s latest version.
+          </InlineAlert>
+          {deleteVersion.error ? (
+            <FormError>
+              {errorMessage(deleteVersion.error, "The version could not be deleted.")}
+            </FormError>
+          ) : null}
+        </div>
+      </Modal>
+
       {editOpen ? (
         <EditRepositoryModal repository={data} onClose={() => setEditOpen(false)} />
       ) : null}
@@ -790,6 +896,9 @@ export function RepositoryDetailPage() {
           versionHref={data.latest_version_href}
           onClose={() => setPublishOpen(false)}
         />
+      ) : null}
+      {modifyOpen ? (
+        <ModifyContentModal repository={data} onClose={() => setModifyOpen(false)} />
       ) : null}
     </div>
   );

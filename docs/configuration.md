@@ -16,7 +16,12 @@ over the image file.
   "passwordLoginEnabled": true,
   "ssoManagedGroup": null,
   "pollIntervalMs": 3000,
-  "extraVersion": ""
+  "extraVersion": "",
+  "telemetry": {
+    "enabled": true,
+    "mode": "prompt",
+    "privacyUrl": "https://docs.oneinchlunch.com/privacy/"
+  }
 }
 ```
 
@@ -31,6 +36,9 @@ over the image file.
 | `ssoManagedGroup` | Pulp group marking provider-managed accounts. It must match the gateway's managed group. |
 | `pollIntervalMs` | Base polling interval for tasks and workers. |
 | `extraVersion` | Optional label shown in Settings. |
+| `telemetry.enabled` | Derived from the chart; true when the agent is rendered. |
+| `telemetry.mode` | `prompt` or `disabled`. Nothing is sent before administrator consent. |
+| `telemetry.privacyUrl` | Public privacy policy link; the full policy is also embedded in the app. |
 
 ## Base-path invariant
 
@@ -69,6 +77,14 @@ Gateway mode never auto-redirects. Auto-redirecting would turn a provider outage
 into a login loop. Only `external` mode redirects automatically.
 
 See the [SSO runbook](sso.md).
+
+## Telemetry config
+
+The chart normally generates the `telemetry` block. `mode: prompt` deploys the
+agent and asks the first administrator to review the notice; `disabled` removes
+the agent and the `/telemetry` path. The old auto-consent `enabled` mode was
+removed. The agent image is public; the collector and its database stay private.
+See [Telemetry](telemetry.md) and [Privacy](privacy.md).
 
 ## Runtime config in Helm
 

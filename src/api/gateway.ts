@@ -361,6 +361,29 @@ export function scopeMutateObject(
   });
 }
 
+export function scopeModifyRepository(
+  repositoryHref: string,
+  body: Record<string, unknown>,
+  csrfToken: string,
+): Promise<{ result: unknown }> {
+  return gatewayRequest("scope/repository-modify", {
+    method: "POST",
+    csrfToken,
+    body: { href: repositoryHref, body },
+  });
+}
+
+export function scopeDeleteRepositoryVersion(
+  versionHref: string,
+  csrfToken: string,
+): Promise<{ result: unknown }> {
+  return gatewayRequest("scope/repository-version", {
+    method: "POST",
+    csrfToken,
+    body: { method: "DELETE", href: versionHref },
+  });
+}
+
 export function scopeImportExport(
   path: string,
   body: Record<string, unknown>,

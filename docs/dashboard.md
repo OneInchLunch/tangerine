@@ -50,19 +50,52 @@ red but tasks still run, the deployment may simply not use the cache.
 **Inspect workers** jumps to the worker inventory, where you can see heartbeats, current task, and
 the plugin versions each worker loaded.
 
+## Transport security
+
+The **Transport security** card adds a TLS check to each Pulp service. The REST API and content
+app rows use the browser-visible URL scheme (`https://` versus `http://`). Pulp's status API does
+not report TLS state for PostgreSQL, Redis, or S3, so those rows, plus workers, reflect the Pulp
+Operator CR's trusted CA bundle instead.
+
+Tangerine reads the Pulp CR during `helm upgrade`:
+
+- `spec.mount_trusted_ca: true`
+- `spec.mount_trusted_ca_configmap_key: "configmap-name:key"`
+
+The named ConfigMap must exist in the Pulp namespace and contain a non-empty bundle under the
+named key. A red card lists the exact fields to set. `helm template` and GitOps renders cannot use
+Helm's `lookup`, so they show the check as **No Pulp CR** rather than a false failure. A
+deployment without the Pulp Operator CR (for example an all-in-one Pulp deployment) shows the same
+neutral result.
+
+## Task health
+
+The task-health card summarizes the last seven days without hiding failures:
+
+- failure rate across all tasks created in the window,
+- failed-task count and the number of tasks currently active,
+- the three most recent failures, each linking to its task detail,
+- **View failed tasks**, which opens the task list with `?filter=failed`.
+
+The counts come from two lightweight Pulp queries (`limit=1` plus `fields=pulp_href`) because Pulp
+has no aggregation endpoint. Cancelled tasks are not counted as failures. Repository-scoped
+sessions do not receive task data, so the card explains that task history is unavailable.
+
 ## Storage and components
 
-Scrolling down reveals two more cards:
+Scrolling down reveals three more cards:
 
-- **Storage** shows artifact storage usage when the storage backend exposes metrics. Backends that
-  cannot report free space display "Storage metrics are not available for this backend" rather than
+- **Storage** names the backend Pulp is using (local filesystem, S3 object storage, or Azure Blob
+  storage) and shows artifact storage usage when the backend exposes metrics. Object-storage
+  backends display "Usage metrics are not exposed by this object-storage backend" rather than
   inventing a number.
 - **Components** lists every plugin the API reports, with version badges. This is the fastest way
   to confirm which plugins a deployment actually loaded before you look for a screen that depends
   on one.
+- **Task health** is described above.
 
-For a plugin-by-plugin inventory including known-but-not-installed plugins, use
-[Plugins](administration.md#plugins).
+For the merged plugin inventory and content browser, use
+[Plugins & Content](content.md).
 
 ---
 

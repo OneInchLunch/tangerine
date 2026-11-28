@@ -9,16 +9,19 @@ flowchart TD
   Ingress -->|/ui/| SPA[Static SPA behind nginx]
   Ingress -->|/pulp/| Pulp[Pulp API + content app]
   Ingress -->|/sso/| Gateway[OIDC gateway]
+  Ingress -->|/telemetry/| Agent[Telemetry agent]
   Ingress -.->|forwardAuth| Gateway
   Gateway -->|service account| Pulp
   Gateway --> Postgres[(PostgreSQL)]
+  Agent -->|signed heartbeat| Collector[Private collector]
   SPA -->|fetch + session cookie| Pulp
 ```
 
 There is no Tangerine backend for the UI. nginx serves files; every read and
 write is a Pulp API call made by the browser with the user's Pulp session. The
 optional gateway has its own PostgreSQL store for providers, sessions, pending
-login states, and audit.
+login states, and audit. The optional telemetry agent keeps its own SQLite state
+and sends only a consented, signed heartbeat to a private collector.
 
 ## Bootstrap
 
@@ -124,10 +127,16 @@ collapses to an icon rail on desktop and an off-canvas drawer on mobile.
 | `src/hooks/queries.ts` | Screen data and polling |
 | `src/hooks/use-api-mutation.ts` | Shared write path and invalidation |
 | `src/lib/plugins.ts` | Plugin endpoints, capabilities, labels |
+| `src/lib/plugin-inventory.ts` | Installed-plugin rows and usage |
+| `src/lib/storage-backend.ts` | Pulp storage-backend labels |
+| `src/lib/artifacts.ts` | Artifact download URL resolution |
 | `src/lib/content-packages.ts` | Package grouping and version ordering |
 | `src/lib/vulnerabilities.ts` | OSV severity and CVSS |
+| `src/features/telemetry/` | Consent banner and dialog |
+| `src/components/privacy-policy.tsx` | Embedded canonical privacy policy |
+| `telemetry/tangerine_telemetry/agent/` | Heartbeat agent and local state |
 | `gateway/tangerine_gateway/` | OIDC relying party and Pulp identity bridge |
-| `deploy/helm/tangerine/` | UI chart |
+| `deploy/helm/tangerine/` | UI and agent chart |
 | `deploy/helm/pulp/` | Pulp chart |
 
 ## Invariants
@@ -140,3 +149,5 @@ collapses to an icon rail on desktop and an off-canvas drawer on mobile.
 6. Never persist credentials in browser storage.
 7. The SSO identity header is safe only with edge stripping and enforced
    NetworkPolicy.
+8. Telemetry never sends data before explicit administrator consent; the agent
+   never writes to the collector database.

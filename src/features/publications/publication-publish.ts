@@ -8,7 +8,8 @@ import type { Task } from "@/api/types";
 
 interface PublishVariables {
   repositoryHref: string;
-  versionHref: string;
+  /** Omit for checkpoint publications; Pulp then publishes the latest version. */
+  versionHref?: string;
   settings?: Record<string, unknown>;
 }
 
@@ -27,7 +28,9 @@ export function usePublishPublication() {
         }
         const response = await scopeCreateObject(
           resource,
-          { repository_version: versionHref, ...settings },
+          versionHref
+            ? { repository_version: versionHref, ...settings }
+            : { repository: repositoryHref, ...settings },
           session.csrfToken,
         );
         return response.result as Task;

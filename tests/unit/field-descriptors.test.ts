@@ -102,3 +102,13 @@ test("buildDescriptorBody emits explicit nulls for cleared edit fields", () => {
 
   assert.deepEqual(body, { name: "demo", chunk_size: null, metadata: null });
 });
+
+test("text-area values are trimmed and sent as text", () => {
+  const body = buildDescriptorBody(
+    [{ key: "ca_certificate", label: "CA certificate", type: "text-area" }],
+    { ca_certificate: "  -----BEGIN CERTIFICATE-----\nabc\n-----END CERTIFICATE-----  " },
+  );
+  assert.deepEqual(body, {
+    ca_certificate: "-----BEGIN CERTIFICATE-----\nabc\n-----END CERTIFICATE-----",
+  });
+});

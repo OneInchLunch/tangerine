@@ -47,8 +47,10 @@ The lower half of the page lists recurring work registered by Pulp and its plugi
 | Next run | When the next dispatch is due, relative to now |
 | Last task | A link to the most recent run, plus a raw API action |
 
-Schedules are created by plugins and by server-side configuration; this page does not create or
-edit them. A typical installation has at least stale-content cleanup and anonymous-analytics tasks.
+Schedules are created by plugins and server-side configuration; Pulp's REST API is read-only for
+this resource. A typical installation has at least stale-content cleanup and anonymous-analytics
+tasks. The page explains how to add or remove a custom schedule with
+`pulpcore-manager shell`; it deliberately has no add/delete buttons that would fail.
 
 ## API root and the escape hatch
 

@@ -23,6 +23,25 @@ config:
   pollIntervalMs: 3000
   extraVersion: ""
 
+# Pulp Operator CR inspected at Helm render time for the CA-bundle check.
+# `namespace: ""` uses the Tangerine release namespace. The check is skipped
+# when the Pulp CRD is not installed (for example an all-in-one Pulp
+# stack) and shows as unknown under `helm template`/GitOps.
+pulpCr:
+  name: pulp
+  namespace: ""
+
+pulpTrust:
+  # Mark a missing trusted CA bundle as a problem. Set false when the
+  # deployment intentionally relies on the system trust store.
+  required: true
+
+pulpStorage:
+  # Optional explicit Pulp storage backend when the Pulp CR cannot be inspected
+  # (for example under `helm template`/GitOps). One of: file, s3, azure.
+  # The chart prefers spec.storage_type from the Pulp CR when available.
+  backend: ""
+
 service:
   type: ClusterIP
   port: 8080
@@ -85,7 +104,7 @@ gateway:
   port: 8080
   # Public base URL; defaults to https://<first ingress host>.
   externalBaseUrl: ""
-  pulpUrl: http://pulp-api.pulp.svc.cluster.local:24817
+  pulpUrl: http://pulp-api-svc.pulp.svc.cluster.local:24817
   pulpUser: admin
   # Secret containing the Pulp service-account password.
   existingSecret: ""
@@ -265,3 +284,84 @@ podDisruptionBudget:
 
 networkPolicy:
   enabled: false
+
+# Optional anonymous heartbeat.
+#
+# The default is disabled: no agent pod is rendered and the UI never calls
+# /telemetry. Set mode=prompt to deploy the agent and ask the first
+# administrator; mode=enabled records consent on behalf of the installation.
+# telemetry.endpoint is required whenever mode is not disabled.
+telemetry:
+  # prompt deploys the agent but sends nothing until an administrator consents.
+  # disabled renders no agent. There is no auto-consent mode.
+  mode: prompt
+  # Public collector; required when mode is prompt.
+  endpoint: https://tel-d913dj1dasf11f3.oneinchlunch.com
+  environment: prod
+  # Public privacy policy shown in the consent notice and Settings.
+  privacyUrl: https://docs.oneinchlunch.com/privacy/
+  image:
+    repository: oneinchlunch/tangerine-telemetry-agent
+    tag: ""
+    pullPolicy: IfNotPresent
+  replicaCount: 1
+  # Internal Pulp API. Leave empty to omit all Pulp fields from the heartbeat.
+  pulpUrl: http://pulp-api-svc.pulp.svc.cluster.local:24817
+  pulpApiPath: /pulp/api/v3/
+  # Optional git SHA for the heartbeat's build field.
+  build: ""
+  heartbeatIntervalSeconds: 86400
+  requestTimeoutSeconds: 10
+  # Leave empty to derive from an enabled gateway. Set explicitly when the
+  # gateway is reachable under another name or namespace.
+  gatewayUrl: ""
+  # Leave empty to derive from the first ingress host.
+  externalBaseUrl: ""
+  requireSession: true
+  # Read-only Kubernetes pod/event view for the Pulp Services page. The chart
+  # creates a scoped ServiceAccount and Role; the agent never sees logs, env, or
+  # secrets. Disable where the agent cannot be granted pod/event read access.
+  services:
+    enabled: true
+    # Namespace containing the Pulp pods. Empty means the release namespace.
+    namespace: ""
+    labelSelector: app.kubernetes.io/part-of=pulp
+    operatorLabelSelector: app.kubernetes.io/name=pulp-operator
+  service:
+    port: 8080
+  storage:
+    size: 1Gi
+    storageClassName: ""
+    existingClaim: ""
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+  podAnnotations: {}
+  podLabels: {}
+  podSecurityContext:
+    runAsNonRoot: true
+    fsGroup: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    capabilities:
+      drop:
+        - ALL
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  networkPolicy:
+    enabled: true
+    # Namespaces allowed to reach the agent. Traefik is in kube-system on RKE2.
+    allowedNamespaces:
+      - kube-system
+    # Namespace running the Pulp API. Empty means the release namespace.
+    pulpNamespace: ""

@@ -203,6 +203,16 @@ test("distribution common fields can be edited", async ({ page }) => {
 
 test("the Pulp artifact distribution is read-only", async ({ page }) => {
   await login(page);
+  const artifactDistributions = await page.request.get(
+    "/pulp/api/v3/distributions/core/artifacts/",
+  );
+  const artifactBody = artifactDistributions.ok()
+    ? ((await artifactDistributions.json()) as { count?: number })
+    : {};
+  test.skip(
+    !artifactBody.count,
+    "Pulp does not expose the core artifact distribution for this storage backend",
+  );
   await page.getByRole("link", { name: "Distributions", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Distributions", exact: true })).toBeVisible();
 

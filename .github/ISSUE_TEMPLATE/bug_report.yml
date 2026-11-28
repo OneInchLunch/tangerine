@@ -1,0 +1,59 @@
+name: Bug report
+description: Report a reproducible problem with Tangerine.
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a problem. Remove secrets, hostnames, and private
+        repository data from logs before posting.
+  - type: input
+    id: tangerine-version
+    attributes:
+      label: Tangerine version
+      description: The version in the sidebar, image tag, or chart appVersion.
+    validations:
+      required: true
+  - type: input
+    id: pulp-version
+    attributes:
+      label: Pulp version
+      description: The pulpcore version and installed plugins.
+    validations:
+      required: true
+  - type: dropdown
+    id: deployment
+    attributes:
+      label: Deployment
+      options:
+        - Docker Compose
+        - Helm / Kubernetes
+        - Static build
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What did you do, and what happened?
+      placeholder: |
+        1. Open...
+        2. Select...
+        3. See error...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs or screenshots
+      description: Redact secrets, tokens, hostnames, and private data.
+    validations:
+      required: false

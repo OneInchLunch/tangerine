@@ -12,9 +12,11 @@ the gateway's Python suite.
 | Unit | `npm run test:unit` | Node (`tsx`) |
 | E2E | `npx playwright test` | Chromium, Vite, local Pulp |
 | Gateway | `npm run test:gateway` | Python deps; PostgreSQL optional |
+| Telemetry agent | `npm run test:telemetry` | Agent deps; no database |
 
-The current snapshot is 125 unit tests, 76 Playwright tests, and 242 gateway
-tests. Treat counts as a snapshot, not a rule.
+The current snapshot is 146 unit tests in 34 files, 82 Playwright tests in 27
+specs, 244 gateway tests, and 15 telemetry-agent tests. Treat counts as a
+snapshot, not a rule.
 
 ## End-to-end setup
 
@@ -52,6 +54,12 @@ are safe under parallel workers and against a disposable instance.
 | `cve-badges.spec.ts` | Severity chips, clean/not-scanned, advisory pane, OSV config |
 | `content-repositories.spec.ts` | Repository multi-picker and query filters |
 | `content-upload.spec.ts` | Multipart File upload |
+| `artifacts.spec.ts` | Core artifact UUID link and object-storage fallback |
+| `telemetry-settings.spec.ts` | Enable/disable labels and disable-and-delete request order |
+| `pulp-services.spec.ts` | Mocked pod payload, details popup, workers section |
+| `content-empty-plugins.spec.ts` | Hidden empty plugins, repository-only visibility, filter reach |
+| `checkpoints.spec.ts` | On-demand File remote hides checkpoint publication settings |
+| `pulp-trust.spec.ts` | Trusted-CA card: configured, missing, and no Pulp CR |
 | `tasks-cancel.spec.ts` | Intercepted task cancellation |
 | `admin.spec.ts` | Section titles, settings nav, wide layout, sidebar collapse |
 | `rbac.spec.ts` | Role and group membership changes |

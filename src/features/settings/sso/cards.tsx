@@ -195,6 +195,9 @@ export function AccessPoliciesCard() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
+        {status.isLoading ? (
+          <p className="text-meta text-zinc-500 dark:text-zinc-400">Reading access policies…</p>
+        ) : null}
         {status.isError ? (
           <InlineAlert tone="danger" compact title="Could not read access policies">
             {errorMessage(status.error, "The gateway could not query Pulp.")}

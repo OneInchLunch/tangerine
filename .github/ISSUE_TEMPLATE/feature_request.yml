@@ -1,0 +1,28 @@
+name: Feature request
+description: Suggest an improvement to Tangerine.
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What are you trying to do, and what is missing today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the workflow or UI you would like.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: input
+    id: pulp-context
+    attributes:
+      label: Pulp version, plugins, and scale
+      description: Anything that affects the request, such as repository count or SSO mode.

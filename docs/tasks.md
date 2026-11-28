@@ -1,4 +1,4 @@
-# Tasks and workers
+# Tasks and Pulp Services
 
 Almost everything in Pulp is asynchronous: syncing, publishing, uploading, deleting, and
 maintenance all return a task. Tangerine shows that work in real time and lets you cancel tasks that
@@ -55,22 +55,30 @@ Cancellation sends `PATCH` with `{"state": "canceled"}`. Pulp may accept it and 
 *canceling* before it stops, or reject it with `409` if the task has already finished. The UI
 surfaces whichever answer Pulp gives.
 
-## Workers
+## Pulp Services
 
-![Worker inventory](images/workers.webp)
+![Pulp Services pod and worker inventory](images/workers.webp)
 
-The Workers screen lists workers that have heartbeated within Pulp's TTL. Each row shows the worker
-name and href, last heartbeat, current task, and the plugin versions that worker loaded.
+Pulp Services combines the Kubernetes pod view with the application worker inventory.
 
-Use it to answer three questions:
+- **Pulp pods** (when the telemetry agent is deployed with its read-only ServiceAccount) lists
+  operator-managed Pulp pods and the Pulp Operator: component, pod, phase, readiness, restarts,
+  node, and start time. **Details** opens containers, conditions, and recent events. The agent
+  never reads logs, environment variables, or secrets.
+- **Application workers** lists workers that have heartbeated within Pulp's TTL, with the worker
+  name and href, last heartbeat, current task, and the plugin versions that worker loaded.
 
+Use it to answer four questions:
+
+- **Are all Pulp pods healthy?** Pending, failed, or restarting pods are visible without leaving the
+  console.
 - **Is anything consuming the queue?** No workers online means tasks stay in *waiting* forever.
 - **Is one worker stale?** A heartbeat older than the TTL indicates a stopped process; Pulp removes
   the entry once the TTL expires.
 - **Do all workers run the same plugin set?** In a mixed deployment, an old worker can pick up a task
   whose plugin version it does not match.
 
-The dashboard health card reports the online worker count; this page explains it.
+If telemetry is disabled, the pod view is unavailable and the page shows only the worker inventory.
 
 ## Task hygiene
 

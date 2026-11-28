@@ -12,11 +12,11 @@ test("staff accounts see every navigation entry", () => {
 
 test("non-staff accounts lose the administration-only entries", () => {
   const visible = labels(false);
-  for (const hidden of ["Users", "Groups", "Roles", "API admin"]) {
+  for (const hidden of ["Users", "Groups", "Roles", "Content guards", "API admin"]) {
     assert.equal(visible.includes(hidden), false, hidden);
   }
   // Read-only inventories and personal settings stay available.
-  for (const kept of ["Signing", "Plugins", "Dashboard", "Repositories", "Tasks"]) {
+  for (const kept of ["Signing", "Plugins & Content", "Dashboard", "Repositories", "Tasks"]) {
     assert.equal(visible.includes(kept), true, kept);
   }
 });
@@ -48,20 +48,20 @@ test("repository-scoped admins see scoped content but not operations or administ
     "Remotes",
     "Distributions",
     "Publications",
-    "Content",
-    "Plugins",
+    "Plugins & Content",
   ]) {
     assert.equal(visible.includes(kept), true, kept);
   }
   for (const hidden of [
     "Tasks",
-    "Workers",
+    "Pulp Services",
     "Operations",
     "Import / export",
     "Signing",
     "Users",
     "Groups",
     "Roles",
+    "Content guards",
     "API admin",
   ]) {
     assert.equal(visible.includes(hidden), false, hidden);

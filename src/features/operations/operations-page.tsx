@@ -216,7 +216,33 @@ export function OperationsPage() {
         ))}
       </div>
 
-      <div>
+      <div className="space-y-4">
+        <InlineAlert tone="info" title="Task schedules are read-only in Pulp">
+          Pulp exposes schedules through a read-only API and creates them from plugins and
+          migrations. Custom schedules need a server-side change; this page cannot add or delete
+          them.
+          <details className="mt-3 rounded-md border border-sky-200/70 bg-white/60 p-3 dark:border-sky-900/60 dark:bg-zinc-950/30">
+            <summary className="cursor-pointer text-xs font-medium">
+              How to add or remove a schedule
+            </summary>
+            <p className="mt-2 text-xs">
+              Run <code className="font-mono">pulpcore-manager shell</code> on the Pulp host:
+            </p>
+            <pre className="mt-2 overflow-x-auto rounded-md bg-zinc-950 p-3 text-micro font-mono text-zinc-100">
+              {`from datetime import timedelta
+from pulpcore.app.models import TaskSchedule
+
+TaskSchedule.objects.create(
+    name="weekly orphan cleanup",
+    task_name="pulpcore.app.tasks.orphan.orphan_cleanup",
+    dispatch_interval=timedelta(days=7),
+)
+
+# Remove one by name:
+TaskSchedule.objects.filter(name="weekly orphan cleanup").delete()`}
+            </pre>
+          </details>
+        </InlineAlert>
         <ResourceList<TaskSchedule>
           title="Task schedules"
           description="Recurring maintenance work registered by Pulp and its plugins."
@@ -227,7 +253,7 @@ export function OperationsPage() {
           getRowKey={(row) => row.pulp_href ?? row.name}
           countLabel={(count) => `${count} ${count === 1 ? "schedule" : "schedules"}`}
           emptyTitle="No task schedules"
-          emptyDescription="Recurring tasks created by plugins will appear here."
+          emptyDescription="Pulp creates schedules from plugins and migrations. Use the help above to add one server-side."
           columns={[
             {
               header: "Schedule",

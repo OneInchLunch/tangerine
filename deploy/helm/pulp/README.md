@@ -55,6 +55,56 @@ helm upgrade --install pulp deploy/helm/pulp \
 The Secrets can also be created from `values.yaml` when `existingSecret` is
 empty. Prefer an external Secret manager in production.
 
+## Database connection reuse
+
+The Pulp Operator writes `CONN_MAX_AGE = 0` into `settings.py`, so every API
+request opens a new PostgreSQL connection. With a remote or TLS database that
+handshake dominates response time, especially on pages that issue several small
+requests. The chart reuses connections by default:
+
+```yaml
+database:
+  connMaxAge: 300          # seconds; 0 disables reuse
+  connHealthChecks: true   # ping before a request, reconnect after a restart
+```
+
+It renders `PULP_DATABASES__default__CONN_MAX_AGE` and
+`PULP_DATABASES__default__CONN_HEALTH_CHECKS` into the api, content, and worker
+pods. Dynaconf merges these over the Operator's settings and keeps the host and
+credentials. Lower or disable `connMaxAge` if your database charges per
+connection; raise `api.gunicorn_workers` on the Pulp CR when you need more
+concurrency and have memory headroom.
+
+## Trusted CA bundle
+
+When PostgreSQL, Redis, or object storage use a private CA, mount that bundle
+into every Pulp pod. The `mount_trusted_ca` fields are part of the Pulp CR, not
+`custom_pulp_settings`:
+
+```sh
+cat /secure/public-roots.pem /secure/internal-ca.crt > ca-bundle.pem
+kubectl -n pulp create configmap pulp-trusted-ca \
+  --from-file=ca.crt=ca-bundle.pem
+
+helm upgrade pulp deploy/helm/pulp --namespace pulp \
+  --set trustedCa.enabled=true \
+  --set trustedCa.configMapKey=pulp-trusted-ca:ca.crt
+```
+
+The operator mounts the key as `/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem`,
+which **replaces** the container's system trust store rather than adding to it.
+Include the public roots alongside the private CA (or compose the bundle with
+cert-manager's trust-manager); a private-CA-only bundle breaks public HTTPS
+endpoints such as object storage and remote repositories. Refresh the ConfigMap
+when the Pulp image's `ca-certificates` package changes or the private CA
+rotates.
+
+The ConfigMap must exist in the Pulp namespace. `configMapKey` uses the
+`configmap-name:key` form. On OpenShift the operator can use the cluster proxy
+CA instead. Tangerine's Dashboard reads the CR and shows whether the bundle is
+configured; `helm template`/GitOps renders show the check as unknown because
+`lookup` is unavailable.
+
 ## Signing
 
 Set `signing.enabled=true` with `signing.existingSecret` pointing at a Secret

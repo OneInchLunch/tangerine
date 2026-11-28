@@ -1,8 +1,34 @@
-# Content
+# Plugins & Content
 
 Pulp stores content units per plugin and type. There is no single flat content listing: `/content/`
 returns an empty list, and real units live under `/content/<plugin>/<type>/`. Tangerine discovers
 those endpoints from the API root, so the browser always matches the plugins actually installed.
+
+## Plugins overview
+
+The top of the page has two clickable cards:
+
+- **Plugins in use** counts installed plugins with at least one repository. Selecting the card
+  clears the content filter, scrolls to the content list, and focuses its filter.
+- **Installed plugins** opens a table of every non-core component reported by
+  `/pulp/api/v3/status/`, with its version, package, description, repository count, and an
+  **In use** / **No repositories** marker.
+
+Pulp has no REST API for installing or uninstalling plugins; the installed list is an inventory.
+Changing the plugin set requires a new Pulp image or an operator/Helm change.
+
+## Slow load notice
+
+If the plugin and content inventory is still loading after seven seconds, Tangerine shows a warning
+above the stat cards. It times only the page's initial inventory requests; cached data and later
+navigation do not trigger it.
+
+The notice explains the most common server-side cause: the Pulp Operator sets `CONN_MAX_AGE = 0`,
+so every API request opens a new PostgreSQL connection, which is very slow when the database is
+remote. It includes the Pulp CR snippet that sets `PULP_DATABASES__default__CONN_MAX_AGE` and
+`PULP_DATABASES__default__CONN_HEALTH_CHECKS` on the api, content, and worker pods, plus the
+optional `api.gunicorn_workers` increase. Dismissing the notice hides it for the rest of the
+browser session.
 
 ## Browsing plugins and content types
 
@@ -10,6 +36,14 @@ those endpoints from the API root, so the browser always matches the plugins act
 
 The left pane lists the installed plugins. Expand a plugin to see its content types, with the API
 endpoint under each name. The count beside a plugin is the number of content types it exposes.
+
+Plugins with neither content nor a repository of their type are hidden. A plugin with a repository
+(even an empty one) stays visible so first uploads still work. A text filter still searches hidden
+plugins, and the selected plugin is always shown, so deep links remain usable.
+
+The list renders once the repository and content counts settle, so a plugin never appears and then
+disappears. While Pulp answers those requests, the content card shows a spinner with **Your content
+is loading…**.
 
 - **Filter plugins or content types** narrows both levels. Matching plugins expand automatically,
   and the endpoint path is included in the match.
@@ -140,8 +174,9 @@ repository unless you are staging it deliberately.
 
 Content is treated as read-only apart from uploads. Editing or deleting an individual unit is not
 offered, because Pulp models content as immutable: you create a new repository version instead.
-Removing content from a repository is done by modifying the repository through
-[API admin](administration.md#api-admin), or by uploading a replacement and republishing.
+Add or remove units from a repository with **Modify content** on the repository detail page (see
+[Repositories](repositories.md#modifying-content)). The stored files behind content units are
+listed on the [Artifacts](artifacts.md) page.
 
 ---
 

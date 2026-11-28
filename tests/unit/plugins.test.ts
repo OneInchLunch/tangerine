@@ -14,7 +14,9 @@ import {
 } from "../../src/lib/distributions";
 import {
   PLUGINS,
+  publicationRepositoryPulpTypes,
   repositoryRemoteFilterTypes,
+  repositorySupportsCheckpoints,
   repositoryTypeLabel,
   repositoryTypeOptions,
 } from "../../src/lib/plugins";
@@ -59,6 +61,16 @@ test("repository capabilities derive from the registry", () => {
     "publications/python/pypi/",
   );
   assert.equal(repositoryAutopublishSupport("python")?.deprecated, true);
+});
+
+test("checkpoint capability is limited to file, RPM, and Debian", () => {
+  assert.equal(repositorySupportsCheckpoints("file"), true);
+  assert.equal(repositorySupportsCheckpoints("rpm"), true);
+  assert.equal(repositorySupportsCheckpoints("deb"), true);
+  assert.equal(repositorySupportsCheckpoints("python"), false);
+  assert.equal(repositorySupportsCheckpoints("container"), false);
+  assert.equal(repositorySupportsCheckpoints("gem"), false);
+  assert.equal(repositorySupportsCheckpoints(undefined), false);
 });
 
 test("distribution metadata resolves Python pypi and Debian apt endpoints", () => {
@@ -137,4 +149,12 @@ test("the core artifact distribution is a read-only system endpoint", () => {
 
   assert.equal(distributionTypeInfo(systemHref), undefined);
   assert.equal(distributionTypeFromHref(systemHref), "core.artifacts");
+});
+
+test("publication repository types can be limited to installed plugins", () => {
+  assert.ok(publicationRepositoryPulpTypes().includes("gem.gem"));
+  assert.deepEqual(publicationRepositoryPulpTypes(new Set(["file", "rpm"])).sort(), [
+    "file.file",
+    "rpm.rpm",
+  ]);
 });

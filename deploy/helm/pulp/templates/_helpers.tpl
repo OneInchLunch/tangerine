@@ -92,3 +92,24 @@ silently produce a broken deployment.
 {{- end }}
 {{- end }}
 {{- end }}
+
+{{- /*
+Environment variables that reuse PostgreSQL connections in every Django
+process. The Operator writes CONN_MAX_AGE = 0 into settings.py; Dynaconf
+merges these PULP_* overrides on top, keeping the host and credentials.
+*/ -}}
+{{- define "pulp.databaseEnv" -}}
+{{- $db := .Values.database -}}
+{{- $maxAge := int (default 0 $db.connMaxAge) -}}
+{{- if or (gt $maxAge 0) $db.connHealthChecks }}
+env_vars:
+  {{- if gt $maxAge 0 }}
+  - name: PULP_DATABASES__default__CONN_MAX_AGE
+    value: {{ $maxAge | toString | quote }}
+  {{- end }}
+  {{- if $db.connHealthChecks }}
+  - name: PULP_DATABASES__default__CONN_HEALTH_CHECKS
+    value: "true"
+  {{- end }}
+{{- end }}
+{{- end }}

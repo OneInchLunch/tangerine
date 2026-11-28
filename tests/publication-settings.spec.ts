@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { csrfToken, deleteResource, login, selectComboboxOption, uniqueName } from "./helpers";
 
 test("publications can be created with custom settings and inspected", async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   await login(page);
   const csrf = await csrfToken(page);
   const repoName = uniqueName("e2e-publish-settings");

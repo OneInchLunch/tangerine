@@ -41,6 +41,8 @@ export type RepositoryVersion = Omit<
 };
 export type ContainerTag = components["schemas"]["container.TagResponse"];
 export type ContainerManifest = components["schemas"]["container.ManifestResponse"];
+export type Artifact = components["schemas"]["ArtifactResponse"];
+export type ContentGuard = components["schemas"]["ContentGuardResponse"];
 export type Worker = components["schemas"]["WorkerResponse"];
 export type Distribution = components["schemas"]["DistributionResponse"];
 export type DistributionDetail = Distribution & {

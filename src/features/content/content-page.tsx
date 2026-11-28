@@ -6,13 +6,25 @@ import { Card } from "@/components/ui/card";
 import { ErrorPanel } from "@/components/ui/error-panel";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
+import { Modal } from "@/components/ui/modal";
 import { PageHeader } from "@/components/ui/page-header";
 import { ResourceList, type ResourceColumn } from "@/components/resource-list";
-import { useApiRoot } from "@/hooks/queries";
+import { LoadingBlock } from "@/components/ui/spinner";
+import { StatCard } from "@/components/ui/stat-card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { useApiRoot, useContentPluginAvailability, useStatus } from "@/hooks/queries";
 import { useAuth } from "@/auth/auth-context";
 import type { ContentTypeEntry } from "@/features/content/content-entry";
 import { PackageList } from "@/features/content/package-list";
 import { PackageVersionsPane } from "@/features/content/package-versions-pane";
+import { SlowContentNotice, useSlowContentNotice } from "@/features/content/slow-content-notice";
 import { VulnerabilitiesPane } from "@/features/content/vulnerabilities-pane";
 import { ContentViewToggle } from "@/features/content/view-toggle";
 import {
@@ -25,12 +37,14 @@ import {
 import { MAX_CONTENT_REPOSITORY_FILTERS } from "@/lib/content-repositories";
 import { packageConfigFor, packageKeyValues } from "@/lib/content-packages";
 import { contentSearchConfig } from "@/lib/content-search";
+import { contentTypeEntries } from "@/lib/content-types";
 import { errorMessage } from "@/lib/errors";
 import { formatBytes, formatRelative, truncate } from "@/lib/format";
 import { mergeListSearch } from "@/lib/list-url-state";
+import { buildPluginInventory } from "@/lib/plugin-inventory";
 import { cn } from "@/lib/utils";
 import { useLocation, useNavigate, useSearch } from "@tanstack/react-router";
-import { Braces, ChevronDown, ChevronRight, Layers, Search, Upload, X } from "lucide-react";
+import { Braces, ChevronDown, ChevronRight, Layers, Puzzle, Search, Upload, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ContentUploadDialog } from "./content-upload-dialog";
 import { RepositoryFilter, useContentRepositoryFilter } from "./repository-filter";
@@ -358,6 +372,8 @@ function ContentDrawer({ entry, onClose }: { entry: ContentTypeEntry; onClose: (
 
 export function ContentPage() {
   const apiRoot = useApiRoot();
+  const status = useStatus();
+  const { session } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const routeSearch = useSearch({ strict: false }) as { plugin?: unknown; type?: unknown };
@@ -366,27 +382,14 @@ export function ContentPage() {
 
   const [filter, setFilter] = useState("");
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const [installedOpen, setInstalledOpen] = useState(false);
+  const contentListRef = useRef<HTMLDivElement>(null);
+  const contentFilterRef = useRef<HTMLInputElement>(null);
 
-  const contentTypes = useMemo<ContentTypeEntry[]>(() => {
-    if (!apiRoot.data) {
-      return [];
-    }
-    return Object.entries(apiRoot.data)
-      .filter(([key]) => key.startsWith("content/"))
-      .map(([key]) => {
-        const parts = key.split("/");
-        return {
-          key,
-          plugin: parts[1] ?? "core",
-          type: parts.slice(2).join("/") || "content",
-        };
-      })
-      .sort(
-        (a, b) =>
-          contentPluginLabel(a.plugin).localeCompare(contentPluginLabel(b.plugin)) ||
-          contentTypeLabel(a.type).localeCompare(contentTypeLabel(b.type)),
-      );
-  }, [apiRoot.data]);
+  const contentTypes = useMemo<ContentTypeEntry[]>(
+    () => contentTypeEntries(apiRoot.data),
+    [apiRoot.data],
+  );
 
   const groups = useMemo(() => {
     const byPlugin = new Map<string, ContentTypeEntry[]>();
@@ -415,7 +418,7 @@ export function ContentPage() {
 
   const needle = filter.trim().toLowerCase();
   const filtering = needle.length > 0;
-  const visibleGroups = useMemo(() => {
+  const filteredGroups = useMemo(() => {
     if (!needle) {
       return groups;
     }
@@ -433,6 +436,49 @@ export function ContentPage() {
       return entries.length ? [{ ...group, entries }] : [];
     });
   }, [groups, needle]);
+
+  const pluginAvailability = useContentPluginAvailability(
+    groups,
+    session?.capabilities?.repositoryAdmin ? (session.repositoryPrns ?? []) : undefined,
+  );
+  const slowContent = useSlowContentNotice(
+    apiRoot.isLoading || status.isLoading || pluginAvailability.isLoading,
+  );
+  const displayGroups = useMemo(() => {
+    // A text search intentionally reaches hidden plugins so uploads and deep
+    // links still work for a plugin with neither content nor a repository.
+    if (filtering) {
+      return filteredGroups;
+    }
+    return groups.filter(
+      (group) => pluginAvailability.visible.has(group.plugin) || group.plugin === selectedPluginKey,
+    );
+  }, [filtering, filteredGroups, groups, pluginAvailability.visible, selectedPluginKey]);
+  const visibleContentTypeCount = displayGroups.reduce(
+    (total, group) => total + group.entries.length,
+    0,
+  );
+  const waitingForAvailability = (apiRoot.isLoading || pluginAvailability.isLoading) && !filtering;
+  const headerPluginCount = waitingForAvailability ? groups.length : displayGroups.length;
+  const headerContentTypeCount = waitingForAvailability
+    ? contentTypes.length
+    : visibleContentTypeCount;
+  const installedPlugins = useMemo(
+    () => buildPluginInventory(status.data?.versions ?? [], pluginAvailability.repositoryCounts),
+    [pluginAvailability.repositoryCounts, status.data],
+  );
+  const installedCount = installedPlugins.length;
+  const inUseCount = installedPlugins.filter((plugin) => plugin.inUse).length;
+  const pluginCountsReady =
+    !status.isLoading && !status.isError && !apiRoot.isLoading && !pluginAvailability.isLoading;
+
+  function showPluginsInUse() {
+    setFilter("");
+    requestAnimationFrame(() => {
+      contentListRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      contentFilterRef.current?.focus({ preventScroll: true });
+    });
+  }
 
   useEffect(() => {
     if (!selectedPluginKey) {
@@ -501,9 +547,34 @@ export function ContentPage() {
   return (
     <div className="flex min-h-[calc(100dvh-7rem)] flex-col gap-5 lg:min-h-[calc(100dvh-8rem)]">
       <PageHeader
-        title="Content"
-        description="Browse content by plugin and type. Selecting a type opens it in a side pane."
+        title="Plugins & Content"
+        description="Installed plugins, their usage, and the content types each one exposes."
       />
+
+      {slowContent.notice ? (
+        <SlowContentNotice notice={slowContent.notice} onDismiss={slowContent.dismiss} />
+      ) : null}
+
+      <div className="grid max-w-3xl gap-3 sm:grid-cols-2 3xl:max-w-5xl">
+        <StatCard
+          label="Plugins in use"
+          value={pluginCountsReady ? inUseCount : "—"}
+          icon={Puzzle}
+          hint="Installed plugins with at least one repository"
+          tone="success"
+          onClick={showPluginsInUse}
+          ariaLabel="Show plugins in use in the content list"
+        />
+        <StatCard
+          label="Installed plugins"
+          value={status.isLoading || status.isError ? "—" : installedCount}
+          icon={Puzzle}
+          hint="Content plugins reported by the status endpoint"
+          tone="neutral"
+          onClick={() => setInstalledOpen(true)}
+          ariaLabel="Show all installed plugins"
+        />
+      </div>
 
       {apiRoot.isError ? (
         <ErrorPanel
@@ -532,20 +603,23 @@ export function ContentPage() {
             </InlineAlert>
           ) : null}
 
-          <Card className="flex min-h-0 flex-1 flex-col">
+          <Card ref={contentListRef} className="flex min-h-0 flex-1 flex-col">
             <div className="shrink-0 border-b border-zinc-200 p-4 dark:border-zinc-800">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Plugins</p>
+                  <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                    Content by plugin
+                  </p>
                   <p className="text-meta text-zinc-500 dark:text-zinc-400">
-                    {groups.length} plugins · {contentTypes.length} content types
+                    {headerPluginCount} plugins · {headerContentTypeCount} content types
                   </p>
                 </div>
-                <Badge tone="neutral">{contentTypes.length}</Badge>
+                <Badge tone="neutral">{headerContentTypeCount}</Badge>
               </div>
               <div className="relative mt-3">
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" />
                 <Input
+                  ref={contentFilterRef}
                   value={filter}
                   onChange={(event) => setFilter(event.target.value)}
                   placeholder="Filter plugins or content types…"
@@ -556,9 +630,11 @@ export function ContentPage() {
             </div>
 
             <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto p-2">
-              {visibleGroups.length ? (
+              {waitingForAvailability ? (
+                <LoadingBlock label="Your content is loading…" />
+              ) : displayGroups.length ? (
                 <ul className="space-y-0.5">
-                  {visibleGroups.map(({ plugin, entries }) => {
+                  {displayGroups.map(({ plugin, entries }) => {
                     const isExpanded = filtering || expanded.has(plugin);
                     return (
                       <li key={plugin}>
@@ -618,7 +694,9 @@ export function ContentPage() {
                 </ul>
               ) : (
                 <p className="p-4 text-center text-xs text-zinc-500 dark:text-zinc-400">
-                  No plugins or content types match “{filter}”.
+                  {filtering
+                    ? `No plugins or content types match “${filter}”.`
+                    : "No plugins have content or repositories yet."}
                 </p>
               )}
             </div>
@@ -629,6 +707,82 @@ export function ContentPage() {
       {selected ? (
         <ContentDrawer key={selected.key} entry={selected} onClose={clearSelection} />
       ) : null}
+
+      <Modal
+        open={installedOpen}
+        onClose={() => setInstalledOpen(false)}
+        title="Installed plugins"
+        description={`${installedCount} content plugins reported by /pulp/api/v3/status/.`}
+        className="max-w-4xl"
+      >
+        {status.isError ? (
+          <ErrorPanel
+            title="Could not load the plugin inventory"
+            message={errorMessage(status.error)}
+            onRetry={() => void status.refetch()}
+          />
+        ) : status.isLoading ? (
+          <div className="space-y-2">
+            {[0, 1, 2, 3, 4].map((row) => (
+              <div
+                key={row}
+                className="h-10 animate-pulse rounded-md bg-zinc-100 dark:bg-zinc-800"
+              />
+            ))}
+          </div>
+        ) : installedPlugins.length ? (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Plugin</TableHead>
+                <TableHead>Repositories</TableHead>
+                <TableHead>Version</TableHead>
+                <TableHead className="hidden md:table-cell">Package</TableHead>
+                <TableHead className="hidden lg:table-cell">Description</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {installedPlugins.map((plugin) => (
+                <TableRow key={plugin.component}>
+                  <TableCell>
+                    <p className="font-medium text-zinc-800 dark:text-zinc-200">{plugin.name}</p>
+                    <p className="font-mono text-micro text-zinc-400 dark:text-zinc-500">
+                      {plugin.component}
+                    </p>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-1.5">
+                      <Badge tone={plugin.inUse ? "success" : "neutral"}>
+                        {plugin.repositoryCount === null
+                          ? "—"
+                          : plugin.repositoryCount > 0
+                            ? plugin.repositoryCount
+                            : "None"}
+                      </Badge>
+                      <span className="text-meta text-zinc-400">
+                        {plugin.inUse ? "In use" : "No repositories"}
+                      </span>
+                    </div>
+                  </TableCell>
+                  <TableCell className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
+                    {plugin.version ?? "—"}
+                  </TableCell>
+                  <TableCell className="hidden font-mono text-xs text-zinc-500 dark:text-zinc-400 md:table-cell">
+                    {plugin.package}
+                  </TableCell>
+                  <TableCell className="hidden max-w-md text-xs text-zinc-500 dark:text-zinc-400 lg:table-cell">
+                    {plugin.description}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        ) : (
+          <p className="m-4 text-sm text-zinc-500 dark:text-zinc-400">
+            Pulp did not report any content plugins.
+          </p>
+        )}
+      </Modal>
     </div>
   );
 }

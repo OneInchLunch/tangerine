@@ -41,5 +41,11 @@ test("Helm config defaults match the runtime defaults", () => {
     parsed[key] = value;
   }
 
-  assert.deepEqual(parsed, DEFAULT_CONFIG);
+  const { telemetry, pulpTrust, pulpStorage, ...runtimeDefaults } = DEFAULT_CONFIG;
+  // telemetry, pulpTrust, and pulpStorage are derived from top-level
+  // values.yaml blocks or the Pulp CR, not from config:.
+  void telemetry;
+  void pulpTrust;
+  void pulpStorage;
+  assert.deepEqual(parsed, runtimeDefaults);
 });

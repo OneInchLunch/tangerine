@@ -5,6 +5,7 @@ import { TaskIndicator } from "@/components/task-indicator";
 import { Toasts } from "@/components/ui/toasts";
 import { usePageHeader } from "@/components/page-header-context";
 import { Button } from "@/components/ui/button";
+import { TelemetryConsentGate } from "@/features/telemetry/telemetry-consent-gate";
 import { useStatus } from "@/hooks/queries";
 import { coreVersion } from "@/lib/status";
 import { isAdminUser, visibleNavigation } from "@/lib/navigation";
@@ -46,7 +47,7 @@ function Brand({ collapsed }: { collapsed: boolean }) {
         <span className="block text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
           Tangerine
         </span>
-        <span className="block text-meta text-zinc-500 dark:text-zinc-400">Pulp console</span>
+        <span className="block text-meta text-zinc-500 dark:text-zinc-400">v{__APP_VERSION__}</span>
       </span>
     </Link>
   );
@@ -298,6 +299,7 @@ export function AppShell() {
 
       <div className="transition-[padding] duration-200 lg:pl-[var(--app-sidebar-width)]">
         <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-zinc-200 bg-white/90 px-4 backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/90 sm:px-6">
+          {" "}
           <Button
             variant="ghost"
             size="icon"
@@ -309,9 +311,7 @@ export function AppShell() {
           >
             <Menu className="size-5" />
           </Button>
-
           <RouteHeader />
-
           <Button
             variant="ghost"
             size="icon"
@@ -322,11 +322,8 @@ export function AppShell() {
           >
             <Search className="size-4" />
           </Button>
-
           <TaskIndicator />
-
           <ConnectionStatus />
-
           <Button
             variant="ghost"
             size="icon"
@@ -337,6 +334,8 @@ export function AppShell() {
             {resolvedTheme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
           </Button>
         </header>
+
+        <TelemetryConsentGate />
 
         <main className="w-full px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           <ApiDataPaneProvider>

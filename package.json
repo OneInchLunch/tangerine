@@ -1,6 +1,6 @@
 {
   "name": "tangerine",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
@@ -19,10 +19,13 @@
     "test:unit": "tsx --test tests/unit/*.test.ts",
     "test:e2e": "playwright test",
     "test:gateway": "python3 -m pytest gateway -q",
+    "test:telemetry": "python3 -m pytest telemetry -q",
     "api:types": "openapi-typescript schema/pulp.json -o src/api/schema.d.ts",
     "api:sync": "tsx scripts/fetch-schema.ts",
     "docs:screenshots": "tsx scripts/screenshots.ts",
     "check:access-policies": "PYTHONPATH=gateway python3 scripts/check-access-policies.py",
+    "privacy:sync": "tsx scripts/sync-privacy.ts",
+    "privacy:check": "tsx scripts/sync-privacy.ts --check",
     "public:sync": "tsx scripts/public-sync.ts"
   },
   "dependencies": {
@@ -32,6 +35,7 @@
     "lucide-react": "^0.561.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
     "tailwind-merge": "^3.7.0"
   },
   "devDependencies": {

@@ -235,11 +235,16 @@ metadata issuer template and rejects tenants outside the list.
   list only contains assigned repositories on the Pulp API as well as in the UI.
   `tangerine-repository-admin//<prn>` grants repository writes on one PRN.
 - `repository_scopes` stores dynamic scopes created by the gateway.
-- `/sso/scope/repositories`, `/scope/repository`, `/scope/remotes`,
-  `/scope/scoped-objects`, `/scope/object`, `/scope/content-upload`, and
-  `/scope/import-export` validate every target against the caller's PRNs before
-  using the service account. `scope/repository` with `DELETE` also removes the
-  PRN from `repository_scopes`. Scoped admins have no global add permissions.
+- `/sso/scope/repositories`, `/scope/repository`, `/scope/repository-modify`,
+  `/scope/repository-version`, `/scope/remotes`, `/scope/scoped-objects`,
+  `/scope/object`, `/scope/content-upload`, and `/scope/import-export` validate
+  every target against the caller's PRNs before using the service account.
+  `scope/repository` with `DELETE` also removes the PRN from
+  `repository_scopes`. `scope/repository-modify` accepts only `base_version`,
+  `add_content_units`, and `remove_content_units`, verifies the base version
+  belongs to the repository, and verifies each content unit exists.
+  `scope/repository-version` sends the delete through Pulp, which still refuses
+  the latest version. Scoped admins have no global add permissions.
 - Scoped admins do not receive Tasks, Workers, Operations, users, groups, roles,
   signing, API admin, SSO, or secrets.
 - Deprovisioning removes groups/scopes (the group's dynamic repository scopes
@@ -427,6 +432,11 @@ TANGERINE_COOKIE_SECURE=false \
 ```
 
 Vite proxies `/sso` to port 8081, so sign-in works from the dev server.
+
+The container image is a two-stage `python:3.15-alpine` build
+(`gateway/Dockerfile`). The builder produces wheels without a compiler, and the
+runtime stage refreshes Alpine packages with `apk upgrade` and installs only
+those wheels, so dependencies must publish musllinux wheels for amd64/arm64.
 
 Tests need no Django, Pulp, or network. They run against SQLite by default and
 against PostgreSQL when a test URL is supplied:

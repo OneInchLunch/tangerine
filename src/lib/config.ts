@@ -1,4 +1,37 @@
 export type AuthMode = "session" | "external" | "gateway";
+export type TelemetryMode = "prompt" | "disabled";
+
+export interface TelemetryConfig {
+  enabled: boolean;
+  mode: TelemetryMode;
+  privacyUrl: string | null;
+}
+
+/**
+ * Result of the Helm-time inspection of the Pulp Operator CR. `known` is false
+ * under `helm template`/GitOps, and `applicable` is false when no Pulp CR is
+ * installed (for example an all-in-one Pulp deployment).
+ */
+export interface PulpTrustConfig {
+  known: boolean;
+  applicable: boolean;
+  required: boolean;
+  mountTrustedCa: boolean;
+  configMapKey: string | null;
+  bundlePresent: boolean;
+  bundleBytes: number | null;
+}
+
+export type PulpStorageBackend = "file" | "s3" | "azure" | "unknown";
+
+/**
+ * Pulp Operator CR storage backend rendered by the Helm chart. `known` is
+ * false under `helm template`/GitOps or when no Pulp CR is installed.
+ */
+export interface PulpStorageConfig {
+  known: boolean;
+  backend: PulpStorageBackend;
+}
 
 export interface AppConfig {
   apiBasePath: string;
@@ -16,6 +49,12 @@ export interface AppConfig {
   ssoManagedGroup: string | null;
   pollIntervalMs: number;
   extraVersion: string;
+  /** Optional anonymous heartbeat agent. Disabled unless the chart enables it. */
+  telemetry: TelemetryConfig;
+  /** Pulp CR trusted-CA inspection rendered by the Helm chart. */
+  pulpTrust: PulpTrustConfig;
+  /** Pulp CR storage backend rendered by the Helm chart. */
+  pulpStorage: PulpStorageConfig;
 }
 
 export const DEFAULT_CONFIG: AppConfig = {
@@ -28,6 +67,24 @@ export const DEFAULT_CONFIG: AppConfig = {
   ssoManagedGroup: null,
   pollIntervalMs: 3000,
   extraVersion: "",
+  telemetry: {
+    enabled: false,
+    mode: "disabled",
+    privacyUrl: null,
+  },
+  pulpTrust: {
+    known: false,
+    applicable: false,
+    required: true,
+    mountTrustedCa: false,
+    configMapKey: null,
+    bundlePresent: false,
+    bundleBytes: null,
+  },
+  pulpStorage: {
+    known: false,
+    backend: "unknown",
+  },
 };
 
 function normalizeBasePath(value: string): string {
@@ -49,6 +106,16 @@ export function normalizeConfig(input: Partial<AppConfig>): AppConfig {
       : input.authMode === "gateway"
         ? "gateway"
         : "session";
+  const telemetryInput = input.telemetry as Partial<TelemetryConfig> | undefined;
+  const telemetryMode: TelemetryMode = telemetryInput?.mode === "prompt" ? "prompt" : "disabled";
+  const trustInput = input.pulpTrust as Partial<PulpTrustConfig> | undefined;
+  const storageInput = input.pulpStorage as Partial<PulpStorageConfig> | undefined;
+  const storageBackend: PulpStorageBackend =
+    storageInput?.backend === "file" ||
+    storageInput?.backend === "s3" ||
+    storageInput?.backend === "azure"
+      ? storageInput.backend
+      : "unknown";
 
   return {
     ...DEFAULT_CONFIG,
@@ -64,6 +131,27 @@ export function normalizeConfig(input: Partial<AppConfig>): AppConfig {
       typeof input.pollIntervalMs === "number" && input.pollIntervalMs >= 500
         ? input.pollIntervalMs
         : DEFAULT_CONFIG.pollIntervalMs,
+    telemetry: {
+      enabled: telemetryMode !== "disabled",
+      mode: telemetryMode,
+      privacyUrl: optionalString(telemetryInput?.privacyUrl),
+    },
+    pulpTrust: {
+      known: trustInput?.known === true,
+      applicable: trustInput?.applicable === true,
+      required: trustInput?.required !== false,
+      mountTrustedCa: trustInput?.mountTrustedCa === true,
+      configMapKey: optionalString(trustInput?.configMapKey),
+      bundlePresent: trustInput?.bundlePresent === true,
+      bundleBytes:
+        typeof trustInput?.bundleBytes === "number" && trustInput.bundleBytes >= 0
+          ? trustInput.bundleBytes
+          : null,
+    },
+    pulpStorage: {
+      known: storageInput?.known === true && storageBackend !== "unknown",
+      backend: storageBackend,
+    },
   };
 }
 

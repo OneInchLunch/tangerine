@@ -1,6 +1,6 @@
 import { apiRequest } from "@/api/client";
 import { deleteAndWait, mutateAndWait } from "@/api/resources";
-import { scopeRepositoryAction } from "@/api/gateway";
+import { scopeDeleteRepositoryVersion, scopeRepositoryAction } from "@/api/gateway";
 import type { AsyncOperationResponse } from "@/api/types";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { useScopedMutation } from "@/hooks/use-scoped-mutation";
@@ -90,5 +90,28 @@ export function useRepositoryActions({
       onError(caught instanceof Error ? caught.message : "The repository could not be deleted."),
   });
 
-  return { scan, sync, autopublish, remove };
+  /**
+   * Deleting a version goes through the gateway for repository-scoped sessions,
+   * which cannot write repository objects directly.
+   */
+  const deleteVersion = useScopedMutation<void, { versionHref: string }>({
+    scope: async ({ versionHref }, csrfToken) => {
+      await scopeDeleteRepositoryVersion(versionHref, csrfToken);
+    },
+    direct: async ({ versionHref }) => {
+      await deleteAndWait(versionHref);
+    },
+    invalidation: [
+      queryKeys.repository(href),
+      queryKeys.repositoryVersions(href),
+      queryKeys.repositoryContentAll,
+      queryKeys.repositoryDistributions(href),
+      queryKeys.apiList.endpoint("publications"),
+    ],
+    successMessage: "Repository version deleted",
+    onError: (caught) =>
+      onError(caught instanceof Error ? caught.message : "The version could not be deleted."),
+  });
+
+  return { scan, sync, autopublish, remove, deleteVersion };
 }

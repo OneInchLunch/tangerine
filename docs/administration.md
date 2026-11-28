@@ -1,7 +1,7 @@
 # Administration
 
 The Administration group holds the screens that describe or reach beyond the curated workflows:
-signing services, the plugin inventory, the schema-driven request console, and runtime settings.
+content guards, signing services, the schema-driven request console, and runtime settings.
 
 ## Signing services
 
@@ -25,21 +25,13 @@ signing fields; repository-scoped SSO admins do not, and the gateway rejects
 signing fields in scoped writes. If the list is empty, no service is
 registered — the UI cannot create one for you.
 
-## Plugins
+## Content guards
 
-![Plugin inventory](images/plugins.webp)
-
-The Plugins page reads `status/` and shows two things:
-
-- **Enabled components** — plugins the running Pulp image loaded, with version, package, and a short
-  description.
-- **Known but not installed** — entries from Tangerine's catalog that are absent from `versions[]`.
-  They are shown as disabled so you can see what the UI supports before installing anything.
-
-The callout is deliberate: Pulp has no REST API for installing or uninstalling plugins. Changing the
-plugin set means building a new Pulp image or updating an operator/Helm configuration. The
-`pulpcore-manager remove-plugin` command deletes plugin database data and is not an uninstall
-button.
+Content guards require a client certificate, header, redirect, or RHSM
+certificate before a distribution serves content. The Content guards screen
+lists every guard, its type, description, and creation time, and offers create and
+delete actions. See [Content guards](content-guards.md) for the guard types and
+the distribution picker.
 
 ## API admin
 
@@ -77,7 +69,8 @@ Good uses of API admin:
 
 ![Settings with runtime configuration, connection, appearance, and session](images/settings.webp)
 
-Settings is four cards:
+Settings has persistent Runtime configuration, Connection, Appearance, Session,
+and Privacy cards, plus Telemetry and SSO when the deployment enables them:
 
 | Card | Contents |
 | --- | --- |
@@ -85,6 +78,15 @@ Settings is four cards:
 | Connection | Status, `pulpcore` version, content origin, domain support, and the full plugin version list |
 | Appearance | Light, Dark, or System theme for this device |
 | Session | Username, email, administrator flag, user href, and sign-out |
+| Privacy | The full telemetry privacy policy and contact, available even when telemetry is disabled |
+| Telemetry | Consent state, instance ID, payload preview, and the disable-and-delete flow; visible to administrators when the agent is deployed |
+| SSO | Provider and access-rule administration in gateway mode, visible to maintainers |
+
+The Tangerine build version appears in the sidebar brand, under the
+**Tangerine** title (`v…`), and is hidden in the collapsed desktop rail. It comes
+from the build-time `VITE_APP_VERSION` (the full build version, including the
+timestamp, in CI; default `0.0.0`), so it always matches the image tag rather
+than runtime config.
 
 Two details are worth knowing:
 
@@ -120,8 +122,8 @@ want an automatic bounce.
 
 If a Pulp capability has no curated screen, it usually falls into one of these buckets:
 
-1. **Read-only by API design** — signing services, plugin inventory. The UI explains the server-side
-   command instead of faking an action.
+1. **Read-only by API design** — signing services. The UI explains the server-side command instead
+   of faking an action.
 2. **Needs a curated workflow** — open an issue. Repository, remote, distribution, publication, RBAC,
    and import/export screens all started this way.
 3. **Long tail** — use API admin. It is a request console, not a form generator, but it covers every
@@ -129,4 +131,4 @@ If a Pulp capability has no curated screen, it usually falls into one of these b
 
 ---
 
-Back to the [guide index](README.md).
+Back to the [guide index](user-guide.md).

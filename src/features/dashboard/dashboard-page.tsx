@@ -1,6 +1,8 @@
 import { TaskStateBadge } from "@/components/task-state-badge";
+import { ServiceTlsCard } from "./service-tls-card";
 import { resourceIdFromHref } from "@/api/resources";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorPanel } from "@/components/ui/error-panel";
@@ -16,15 +18,25 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useCount, useRecentTasks, useStatus } from "@/hooks/queries";
+import {
+  useActiveTaskCount,
+  useCount,
+  useRecentFailures,
+  useRecentTasks,
+  useStatus,
+  useTaskStats,
+} from "@/hooks/queries";
 import { useAuth } from "@/auth/auth-context";
+import { getConfig } from "@/lib/config";
 import { entityIcons } from "@/lib/icons";
 import { errorMessage } from "@/lib/errors";
 import { formatBytes, formatDuration, formatRelative } from "@/lib/format";
+import { summarizeStorageBackend } from "@/lib/storage-backend";
 import { coreVersion } from "@/lib/status";
 import { friendlyTaskName } from "@/lib/task-name";
 import { cn } from "@/lib/utils";
 import { Link } from "@tanstack/react-router";
+import { useMemo } from "react";
 import {
   Activity,
   ArrowRight,
@@ -77,14 +89,20 @@ function HealthRow({
 
 export function DashboardPage() {
   const { session } = useAuth();
+  const config = getConfig();
   const tasksRead = session?.capabilities?.tasksRead !== false;
   const status = useStatus();
   const repositories = useCount("repositories");
   const remotes = useCount("remotes");
   const distributions = useCount("distributions");
   const tasks = useRecentTasks(8, { enabled: tasksRead });
+  const weekStart = useMemo(() => new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(), []);
+  const taskStats = useTaskStats({ pulp_created__gte: weekStart }, { enabled: tasksRead });
+  const activeTasks = useActiveTaskCount({ enabled: tasksRead });
+  const recentFailures = useRecentFailures(3, { enabled: tasksRead });
 
   const storage = status.data?.storage;
+  const storageBackend = summarizeStorageBackend(config.pulpStorage, status.data);
   const storagePercent =
     storage?.total && storage.used ? Math.min(100, (storage.used / storage.total) * 100) : null;
 
@@ -93,7 +111,10 @@ export function DashboardPage() {
     repositories.isFetching ||
     remotes.isFetching ||
     distributions.isFetching ||
-    tasks.isFetching;
+    tasks.isFetching ||
+    taskStats.isFetching ||
+    activeTasks.isFetching ||
+    recentFailures.isFetching;
 
   function refreshAll() {
     void status.refetch();
@@ -101,9 +122,16 @@ export function DashboardPage() {
     void remotes.refetch();
     void distributions.refetch();
     void tasks.refetch();
+    void taskStats.refetch();
+    void activeTasks.refetch();
+    void recentFailures.refetch();
   }
 
   const version = coreVersion(status.data);
+  const failureRate =
+    taskStats.data && taskStats.data.total > 0
+      ? (taskStats.data.failed / taskStats.data.total) * 100
+      : null;
 
   return (
     <div className="space-y-6">
@@ -151,7 +179,7 @@ export function DashboardPage() {
             className="h-full transition-colors hover:border-orange-300 dark:hover:border-orange-900/70"
           />
         </Link>
-        <Link to="/workers" aria-label="Online workers overview" className="block rounded-xl">
+        <Link to="/workers" aria-label="Pulp services overview" className="block rounded-xl">
           <StatCard
             label="Online workers"
             value={status.data?.online_workers?.length ?? "—"}
@@ -315,7 +343,7 @@ export function DashboardPage() {
                 to="/workers"
                 className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-md border border-zinc-300 bg-white px-3 text-xs font-medium text-zinc-700 shadow-sm transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
               >
-                Inspect workers
+                Inspect Pulp Services
                 <ArrowRight className="size-3.5" />
               </Link>
             </div>
@@ -323,14 +351,19 @@ export function DashboardPage() {
         </Card>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <ServiceTlsCard />
+
+      <div className="grid gap-4 lg:grid-cols-3">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
               <CardTitle>Storage</CardTitle>
-              <CardDescription>Filesystem usage reported by Pulp</CardDescription>
+              <CardDescription>{storageBackend.detail}</CardDescription>
             </div>
-            <HardDrive className="size-4 text-zinc-400" />
+            <div className="flex items-center gap-2">
+              <Badge tone="neutral">{storageBackend.label}</Badge>
+              <HardDrive className="size-4 text-zinc-400" />
+            </div>
           </CardHeader>
           <CardContent>
             {storage?.total ? (
@@ -364,7 +397,9 @@ export function DashboardPage() {
             ) : (
               <div className="flex items-center gap-3 rounded-lg border border-dashed border-zinc-200 p-4 text-sm text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
                 <Database className="size-5 shrink-0 text-zinc-400" />
-                Storage metrics are not available for this backend.
+                {storageBackend.objectStorage
+                  ? "Usage metrics are not exposed by this object-storage backend."
+                  : "Storage metrics are not available for this backend."}
               </div>
             )}
           </CardContent>
@@ -398,6 +433,105 @@ export function DashboardPage() {
                 <span className="font-mono">{status.data.content_settings.content_origin}</span>
               </p>
             ) : null}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle>Task health</CardTitle>
+              <CardDescription>Last 7 days</CardDescription>
+            </div>
+            <Activity className="size-4 text-zinc-400" />
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {!tasksRead ? (
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                Task history is not available for repository-scoped access.
+              </p>
+            ) : taskStats.isLoading ? (
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">Loading task statistics…</p>
+            ) : taskStats.isError ? (
+              <div className="space-y-2">
+                <p className="text-xs text-red-600 dark:text-red-400">
+                  {errorMessage(taskStats.error, "Task statistics could not be loaded.")}
+                </p>
+                <Button variant="outline" size="sm" onClick={() => void taskStats.refetch()}>
+                  Retry
+                </Button>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-end justify-between gap-3">
+                  <div>
+                    <p className="text-micro font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                      Failure rate
+                    </p>
+                    <p className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+                      {failureRate === null ? "—" : `${failureRate.toFixed(1)}%`}
+                    </p>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                      {taskStats.data?.failed ?? 0} of {taskStats.data?.total ?? 0} tasks failed
+                    </p>
+                  </div>
+                  <Badge tone={(activeTasks.data?.count ?? 0) > 0 ? "info" : "neutral"}>
+                    {activeTasks.data?.count ?? 0} active
+                  </Badge>
+                </div>
+
+                <div>
+                  <p className="text-micro font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                    Recent failures
+                  </p>
+                  {recentFailures.isLoading ? (
+                    <p className="mt-1 text-xs text-zinc-400 dark:text-zinc-500">Loading…</p>
+                  ) : recentFailures.isError ? (
+                    <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+                      Recent failures could not be loaded.
+                    </p>
+                  ) : recentFailures.data?.results.length ? (
+                    <ul className="mt-1 divide-y divide-zinc-100 dark:divide-zinc-800">
+                      {recentFailures.data.results.map((task) => (
+                        <li key={task.pulp_href ?? task.logging_cid} className="py-1.5">
+                          {task.pulp_href ? (
+                            <Link
+                              to="/tasks/$taskId"
+                              params={{ taskId: resourceIdFromHref(task.pulp_href) }}
+                              title={task.name}
+                              className="block truncate text-xs font-medium text-zinc-700 underline decoration-zinc-300 underline-offset-2 hover:text-orange-600 hover:decoration-orange-500 dark:text-zinc-300 dark:decoration-zinc-600 dark:hover:text-orange-400"
+                            >
+                              {friendlyTaskName(task.name)}
+                            </Link>
+                          ) : (
+                            <p className="truncate text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                              {friendlyTaskName(task.name)}
+                            </p>
+                          )}
+                          <p className="text-meta text-zinc-400 dark:text-zinc-500">
+                            {formatRelative(
+                              task.finished_at ?? task.started_at ?? task.pulp_created,
+                            )}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                      No failed tasks in the last 7 days.
+                    </p>
+                  )}
+                </div>
+
+                <Link
+                  to="/tasks"
+                  search={{ filter: "failed" }}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-orange-600 hover:underline dark:text-orange-400"
+                >
+                  View failed tasks
+                  <ArrowRight className="size-3.5" />
+                </Link>
+              </>
+            )}
           </CardContent>
         </Card>
       </div>

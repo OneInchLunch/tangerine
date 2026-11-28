@@ -4,7 +4,7 @@ Two charts live in `deploy/helm/`:
 
 | Chart | Purpose |
 | --- | --- |
-| `tangerine` | UI, optional SSO gateway, gateway database |
+| `tangerine` | UI, optional SSO gateway, optional telemetry agent |
 | `pulp` | Pulp via Pulp Operator: CR, database/S3/signing Secrets, settings |
 
 They are separate releases so Pulp and the UI upgrade independently.
@@ -15,11 +15,12 @@ They are separate releases so Pulp and the UI upgrade independently.
 | --- | --- |
 | `oneinchlunch/tangerine-ui` | Static UI served by nginx |
 | `oneinchlunch/tangerine-gateway` | Optional OIDC gateway |
+| `oneinchlunch/tangerine-telemetry-agent` | Optional anonymous heartbeat agent |
 
 Pin explicit tags. Build the UI with the same base path as `config.uiBasePath`:
 
 ```sh
-docker build --build-arg VITE_BASE_PATH=/ui/ -t oneinchlunch/tangerine-ui:0.1.4 .
+docker build --build-arg VITE_BASE_PATH=/ui/ -t oneinchlunch/tangerine-ui:0.2.0 .
 ```
 
 ## Install the UI
@@ -27,8 +28,8 @@ docker build --build-arg VITE_BASE_PATH=/ui/ -t oneinchlunch/tangerine-ui:0.1.4 
 ```sh
 helm upgrade --install tangerine \
   oci://registry-1.docker.io/oneinchlunch/tangerine \
-  --version 0.2.4 --namespace pulp \
-  --set image.tag=0.1.4 \
+  --version 0.3.0 --namespace pulp \
+  --set image.tag=0.2.0 \
   --set ingress.hosts[0].host=pulp.example.com \
   --set ingress.tls[0].secretName=pulp-tls
 ```
@@ -44,6 +45,25 @@ Resources:
 - optional gateway Deployment/Service/Ingress/middlewares;
 - optional internal PostgreSQL or external Secret;
 - install/update Jobs and optional CronJobs.
+
+## Telemetry values
+
+```yaml
+telemetry:
+  mode: prompt                    # disabled | prompt
+  endpoint: https://tel-d913dj1dasf11f3.oneinchlunch.com
+  environment: prod               # dev | prod
+  privacyUrl: https://docs.oneinchlunch.com/privacy/
+  image:
+    repository: oneinchlunch/tangerine-telemetry-agent
+```
+
+`prompt` is the default: the agent is deployed, but nothing is sent until an
+administrator reviews the notice and allows it. `disabled` renders no agent,
+Service, PVC, NetworkPolicy, or `/telemetry` ingress path. The auto-consent
+`enabled` mode was removed. The agent talks only to the collector; the collector
+and its database are not part of this chart. See [Telemetry](../telemetry.md)
+and [Privacy](../privacy.md).
 
 ## Ingress
 
@@ -124,5 +144,5 @@ Hub annotations, package, and push:
 
 ```sh
 helm package deploy/helm/tangerine -d dist
-helm push dist/tangerine-0.2.4.tgz oci://registry-1.docker.io/oneinchlunch
+helm push dist/tangerine-0.3.0.tgz oci://registry-1.docker.io/oneinchlunch
 ```

@@ -10,7 +10,13 @@ import { DetailRow } from "@/components/ui/detail-row";
 import { ErrorPanel } from "@/components/ui/error-panel";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
 import { PageHeader } from "@/components/ui/page-header";
-import { useApiList, useDistribution, usePublication, useRepository } from "@/hooks/queries";
+import {
+  useApiList,
+  useContentGuards,
+  useDistribution,
+  usePublication,
+  useRepository,
+} from "@/hooks/queries";
 import {
   distributionDisplayName,
   distributionSupportsPublications,
@@ -20,6 +26,7 @@ import {
   publicationTypeLabel,
 } from "@/lib/distributions";
 import { repositorySupportsAutopublishFromHref } from "@/lib/repositories";
+import { contentGuardIdFromHref, contentGuardLabel } from "@/lib/content-guards";
 import { errorMessage } from "@/lib/errors";
 import { formatDateTime, formatRelative, truncate } from "@/lib/format";
 import { PublishPublicationDialog } from "@/features/publications/publish-publication-dialog";
@@ -64,6 +71,7 @@ export function DistributionDetailPage() {
   const data = distribution.data;
   const publication = usePublication(data?.publication ?? undefined);
   const repository = useRepository(data?.repository ?? publication.data?.repository ?? undefined);
+  const contentGuards = useContentGuards({ enabled: Boolean(data?.content_guard) });
   const supportsPublications = distributionSupportsPublications(href);
   const repositoryPublications = useApiList<Publication>(
     "publications",
@@ -140,6 +148,9 @@ export function DistributionDetailPage() {
   const typeLabel = distributionTypeLabel(data.pulp_href);
   const displayName = distributionDisplayName(data.name, data.pulp_href);
   const labels = Object.entries(data.pulp_labels ?? {});
+  const contentGuard = contentGuards.data?.results.find(
+    (guard) => guard.pulp_href === data.content_guard,
+  );
   const repositoryDetail = repository.data;
   const latestRepositoryPublication = repositoryPublications.data?.results[0];
   const effectivePublicationHref = data.publication ?? latestRepositoryPublication?.pulp_href;
@@ -397,7 +408,16 @@ export function DistributionDetailPage() {
               label="Content guard"
               value={
                 data.content_guard ? (
-                  <span className="font-mono text-meta">{truncate(data.content_guard, 40)}</span>
+                  contentGuard ? (
+                    <span>
+                      {contentGuard.name}{" "}
+                      <span className="text-meta text-zinc-400 dark:text-zinc-500">
+                        ({contentGuardLabel(contentGuardIdFromHref(data.content_guard))})
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="font-mono text-meta">{truncate(data.content_guard, 40)}</span>
+                  )
                 ) : (
                   "None"
                 )

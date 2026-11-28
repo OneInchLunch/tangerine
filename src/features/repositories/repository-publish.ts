@@ -12,16 +12,21 @@ import { publicationResourceForRepositoryFromHref } from "@/lib/repositories";
  */
 export async function publishRepositoryVersion(
   repositoryHref: string,
-  versionHref: string,
+  versionHref: string | undefined,
   settings: Record<string, unknown> = {},
 ): Promise<Task> {
   const resource = publicationResourceForRepositoryFromHref(repositoryHref);
   if (!resource) {
     throw new Error("This repository type does not support publications.");
   }
+  // Pulp requires `repository` (latest version only) for checkpoint
+  // publications; normal publications can target a specific version.
+  const body = versionHref
+    ? { repository_version: versionHref, ...settings }
+    : { repository: repositoryHref, ...settings };
   const response = await apiRequest<AsyncOperationResponse>(resource, {
     method: "POST",
-    body: { repository_version: versionHref, ...settings },
+    body,
   });
   if (!response?.task) {
     throw new Error("Pulp did not return a task for the publication.");

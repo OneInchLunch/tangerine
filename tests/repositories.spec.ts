@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   csrfToken,
+  deleteResource,
   login,
   modifyRepository,
   selectComboboxOption,
@@ -217,8 +218,8 @@ test("admin can sign in, create a repository, and inspect its detail", async ({ 
     }
   }
 
-  await page.getByRole("link", { name: "Workers" }).click();
-  await expect(page.getByRole("heading", { name: "Workers" })).toBeVisible();
+  await page.getByRole("link", { name: "Pulp Services" }).click();
+  await expect(page.getByRole("heading", { name: "Pulp Services" })).toBeVisible();
 });
 
 test("a repository can have multiple distributions", async ({ page }) => {
@@ -306,6 +307,15 @@ test("create repository offers installed plugin types and explains unsupported f
   const suffix = uniqueSuffix();
   const gemName = `e2e-gem-${suffix}`;
   const hfName = `e2e-hf-${suffix}`;
+  const statusResponse = await page.request.get("/pulp/api/v3/status/");
+  expect(statusResponse.ok()).toBeTruthy();
+  const statusBody = (await statusResponse.json()) as {
+    versions?: Array<{ component?: string }>;
+  };
+  const installedComponents = new Set(
+    (statusBody.versions ?? []).map((item) => item.component).filter(Boolean),
+  );
+  const gemInstalled = installedComponents.has("gem");
 
   await page.getByRole("link", { name: "Repositories", exact: true }).click();
   await page.getByRole("button", { name: "Create repository" }).first().click();
@@ -313,34 +323,50 @@ test("create repository offers installed plugin types and explains unsupported f
     name: "Create repository",
   });
   const typeSelect = createDialog.getByLabel("Repository type");
-  for (const [value, label] of [
-    ["gem", "Gem"],
+  const offeredTypes: Array<[string, string]> = [
     ["maven", "Maven"],
     ["npm", "NPM"],
     ["hugging_face", "Hugging Face"],
-  ] as const) {
+  ];
+  if (gemInstalled) {
+    offeredTypes.push(["gem", "Gem"]);
+  }
+  for (const [value, label] of offeredTypes) {
     await expect(typeSelect.locator(`option[value="${value}"]`)).toHaveText(label);
   }
-  await typeSelect.selectOption("gem");
-  await createDialog.getByLabel("Name").fill(gemName);
-  await createDialog.getByRole("button", { name: "Create repository" }).click();
-  await expect(createDialog).toBeHidden({ timeout: 20_000 });
 
-  await page.getByPlaceholder("Search repositories…").fill(gemName);
-  await page.getByPlaceholder("Search repositories…").press("Enter");
-  await page.getByRole("link", { name: gemName, exact: true }).click();
-  await expect(page.getByRole("heading", { name: gemName })).toBeVisible();
-  await expect(page.getByText("Auto-publish is not supported for Gem repositories")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Publish latest version" })).toBeEnabled({
-    timeout: 20_000,
-  });
-  await page.getByRole("button", { name: "Publish latest version" }).click();
-  const publishDialog = page.getByRole("dialog", { name: "Publish repository version" });
-  await expect(publishDialog).toBeVisible();
-  await publishDialog.getByRole("button", { name: "Publish", exact: true }).click();
-  await expect(page.getByText("Version 0 is published.")).toBeVisible({
-    timeout: 60_000,
-  });
+  let gemHref: string | undefined;
+  if (gemInstalled) {
+    await typeSelect.selectOption("gem");
+    await createDialog.getByLabel("Name").fill(gemName);
+    await createDialog.getByRole("button", { name: "Create repository" }).click();
+    await expect(createDialog).toBeHidden({ timeout: 20_000 });
+
+    await page.getByPlaceholder("Search repositories…").fill(gemName);
+    await page.getByPlaceholder("Search repositories…").press("Enter");
+    await page.getByRole("link", { name: gemName, exact: true }).click();
+    await expect(page.getByRole("heading", { name: gemName })).toBeVisible();
+    await expect(
+      page.getByText("Auto-publish is not supported for Gem repositories"),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Publish latest version" })).toBeEnabled({
+      timeout: 20_000,
+    });
+    await page.getByRole("button", { name: "Publish latest version" }).click();
+    const publishDialog = page.getByRole("dialog", { name: "Publish repository version" });
+    await expect(publishDialog).toBeVisible();
+    await publishDialog.getByRole("button", { name: "Publish", exact: true }).click();
+    await expect(page.getByText("Version 0 is published.")).toBeVisible({
+      timeout: 60_000,
+    });
+  } else {
+    await createDialog.getByRole("button", { name: "Cancel" }).click();
+    const discard = createDialog.getByRole("button", { name: "Discard" });
+    if (await discard.isVisible().catch(() => false)) {
+      await discard.click();
+    }
+    await expect(createDialog).toBeHidden();
+  }
 
   const hfResponse = await page.request.post(
     "/pulp/api/v3/repositories/hugging_face/hugging-face/",
@@ -394,36 +420,38 @@ test("create repository offers installed plugin types and explains unsupported f
   await expect(hfSourceDialog.getByRole("radio", { name: /Pin a publication/ })).toHaveCount(0);
   await hfSourceDialog.getByRole("button", { name: "Cancel" }).click();
 
-  const gemListResponse = await page.request.get(
-    `/pulp/api/v3/repositories/gem/gem/?name=${encodeURIComponent(gemName)}`,
-  );
-  expect(gemListResponse.ok()).toBeTruthy();
-  const gemHref = (
-    (await gemListResponse.json()) as {
-      results?: Array<{ pulp_href?: string }>;
-    }
-  ).results?.[0]?.pulp_href;
-  expect(gemHref).toBeTruthy();
+  if (gemInstalled) {
+    const gemListResponse = await page.request.get(
+      `/pulp/api/v3/repositories/gem/gem/?name=${encodeURIComponent(gemName)}`,
+    );
+    expect(gemListResponse.ok()).toBeTruthy();
+    gemHref = (
+      (await gemListResponse.json()) as {
+        results?: Array<{ pulp_href?: string }>;
+      }
+    ).results?.[0]?.pulp_href;
+    expect(gemHref).toBeTruthy();
 
-  const publicationList = await page.request.get(
-    `/pulp/api/v3/publications/?repository=${encodeURIComponent(gemHref!)}`,
-  );
-  expect(publicationList.ok()).toBeTruthy();
-  const publications = (await publicationList.json()) as {
-    results?: Array<{ pulp_href?: string }>;
-  };
-  for (const publication of publications.results ?? []) {
-    if (!publication.pulp_href) {
-      continue;
-    }
-    const response = await page.request.delete(publication.pulp_href, {
-      headers: { "X-CSRFToken": csrf },
-    });
-    expect([200, 202, 204]).toContain(response.status());
-    if (response.status() === 202) {
-      const body = (await response.json()) as { task?: string };
-      if (body.task) {
-        await waitForTask(page, body.task);
+    const publicationList = await page.request.get(
+      `/pulp/api/v3/publications/?repository=${encodeURIComponent(gemHref!)}`,
+    );
+    expect(publicationList.ok()).toBeTruthy();
+    const publications = (await publicationList.json()) as {
+      results?: Array<{ pulp_href?: string }>;
+    };
+    for (const publication of publications.results ?? []) {
+      if (!publication.pulp_href) {
+        continue;
+      }
+      const response = await page.request.delete(publication.pulp_href, {
+        headers: { "X-CSRFToken": csrf },
+      });
+      expect([200, 202, 204]).toContain(response.status());
+      if (response.status() === 202) {
+        const body = (await response.json()) as { task?: string };
+        if (body.task) {
+          await waitForTask(page, body.task);
+        }
       }
     }
   }
@@ -611,4 +639,60 @@ test("repository names use a browser-valid pattern", async ({ page }) => {
   await expect(dialog.getByText("Discard unsaved changes?")).toBeVisible();
   await dialog.getByRole("button", { name: "Discard" }).click();
   await expect(dialog).toBeHidden();
+});
+
+test("repository content can be modified and non-latest versions deleted", async ({ page }) => {
+  test.setTimeout(120_000);
+  await login(page);
+  const csrf = await csrfToken(page);
+  const repoName = uniqueName("e2e-modify");
+  const suffix = uniqueSuffix();
+  const pathA = `alpha-${suffix}.txt`;
+  const pathB = `beta-${suffix}.txt`;
+  const contentA = await uploadFileContent(page, csrf, pathA, "alpha");
+  await uploadFileContent(page, csrf, pathB, "beta");
+
+  const createRepo = await page.request.post("/pulp/api/v3/repositories/file/file/", {
+    headers: { "X-CSRFToken": csrf },
+    data: { name: repoName },
+  });
+  expect(createRepo.status()).toBe(201);
+  const repoHref = ((await createRepo.json()) as { pulp_href?: string }).pulp_href;
+  expect(repoHref).toBeTruthy();
+
+  try {
+    await modifyRepository(page, csrf, repoHref!, [contentA]);
+    await page.goto(`/ui/repositories/detail?href=${encodeURIComponent(repoHref!)}`);
+    await expect(page.getByRole("heading", { name: repoName })).toBeVisible();
+
+    await page.getByRole("button", { name: "Modify content" }).click();
+    const addDialog = page.getByRole("dialog", { name: "Modify repository content" });
+    await expect(addDialog).toBeVisible();
+    await selectComboboxOption(addDialog, "Content type", "file · files");
+    await addDialog.getByLabel("Search content units").fill(pathB);
+    await addDialog.locator("label").filter({ hasText: pathB }).getByRole("checkbox").check();
+    await addDialog.getByRole("button", { name: "Apply changes" }).click();
+    await expect(addDialog).toBeHidden({ timeout: 30_000 });
+    await expect(page.getByText("Version 2", { exact: true })).toBeVisible({ timeout: 30_000 });
+
+    await page.getByRole("button", { name: "Modify content" }).click();
+    const removeDialog = page.getByRole("dialog", { name: "Modify repository content" });
+    await expect(removeDialog).toBeVisible();
+    await selectComboboxOption(removeDialog, "Content type", "file · files");
+    await removeDialog.getByRole("button", { name: /Remove content/ }).click();
+    await removeDialog.getByLabel("Search content units").fill(pathA);
+    await removeDialog.locator("label").filter({ hasText: pathA }).getByRole("checkbox").check();
+    await removeDialog.getByRole("button", { name: "Apply changes" }).click();
+    await expect(removeDialog).toBeHidden({ timeout: 30_000 });
+    await expect(page.getByText("Version 3", { exact: true })).toBeVisible({ timeout: 30_000 });
+
+    await page.getByRole("button", { name: "Delete version 2" }).click();
+    const deleteDialog = page.getByRole("dialog", { name: "Delete version 2" });
+    await expect(deleteDialog).toBeVisible();
+    await deleteDialog.getByRole("button", { name: "Delete version" }).click();
+    await expect(deleteDialog).toBeHidden({ timeout: 30_000 });
+    await expect(page.getByRole("button", { name: "Delete version 2" })).toHaveCount(0);
+  } finally {
+    await deleteResource(page, csrf, repoHref!);
+  }
 });

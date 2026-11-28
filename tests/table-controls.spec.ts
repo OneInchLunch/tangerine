@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login } from "./helpers";
+import { csrfToken, deleteResource, login, uniqueName } from "./helpers";
 
 test("repository table page size and sorting live in the URL", async ({ page }) => {
   await login(page);
@@ -39,20 +39,34 @@ test("tasks table page size survives a refresh", async ({ page }) => {
 
 test("generic API lists use the URL-backed page size", async ({ page }) => {
   await login(page);
-  await page.getByRole("link", { name: "Remotes", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Remotes", exact: true })).toBeVisible();
+  const csrf = await csrfToken(page);
+  const remoteName = uniqueName("e2e-page-remote");
+  const created = await page.request.post("/pulp/api/v3/remotes/file/file/", {
+    headers: { "X-CSRFToken": csrf },
+    data: { name: remoteName, url: "https://example.com/" },
+  });
+  expect(created.status()).toBe(201);
+  const remoteHref = ((await created.json()) as { pulp_href?: string }).pulp_href;
+  expect(remoteHref).toBeTruthy();
 
-  const request = page.waitForRequest(
-    (candidate) =>
-      candidate.url().includes("/pulp/api/v3/remotes/?") &&
-      new URL(candidate.url()).searchParams.get("limit") === "50",
-  );
-  await page.getByLabel("Rows per page").selectOption("50");
-  await request;
-  await expect(page).toHaveURL(/[?&]per=50/);
+  try {
+    await page.getByRole("link", { name: "Remotes", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Remotes", exact: true })).toBeVisible();
 
-  await page.reload();
-  await expect(page.getByLabel("Rows per page")).toHaveValue("50");
+    const request = page.waitForRequest(
+      (candidate) =>
+        candidate.url().includes("/pulp/api/v3/remotes/?") &&
+        new URL(candidate.url()).searchParams.get("limit") === "50",
+    );
+    await page.getByLabel("Rows per page").selectOption("50");
+    await request;
+    await expect(page).toHaveURL(/[?&]per=50/);
+
+    await page.reload();
+    await expect(page.getByLabel("Rows per page")).toHaveValue("50");
+  } finally {
+    await deleteResource(page, csrf, remoteHref!);
+  }
 });
 
 test("repositories omit ordering until a column is sorted", async ({ page }) => {

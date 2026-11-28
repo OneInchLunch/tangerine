@@ -1,5 +1,5 @@
 import type { DistributionDetail } from "@/api/types";
-import { FormError } from "@/components/ui/alert";
+import { FormError, InlineAlert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DescriptorFields } from "@/components/ui/descriptor-fields";
 import { Modal, ModalCancelButton } from "@/components/ui/modal";
@@ -15,6 +15,8 @@ import {
 import { Save } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { isDirtyValue } from "@/lib/use-form-state";
+import { useContentGuards } from "@/hooks/queries";
+import { useRepositoryContentPolicy } from "@/hooks/use-repository-policy";
 import { dialogCopy, sourceSummary, useDistributionSave } from "./edit-distribution-shared";
 
 export function EditDistributionMetadataDialog({
@@ -29,10 +31,20 @@ export function EditDistributionMetadataDialog({
   const href = distribution.pulp_href;
   const copy = dialogCopy(distribution.name, "metadata");
   const { error, isSubmitting, saveChanges } = useDistributionSave(href ?? "", onClose);
-  const fields = distributionFieldsForHref(href);
+  const contentPolicy = useRepositoryContentPolicy(distribution.repository ?? undefined);
+  const checkpointBlocked = contentPolicy.onDemand || contentPolicy.isLoading;
+  const fields = useMemo(
+    () =>
+      distributionFieldsForHref(href).filter(
+        (field) => field.key !== "checkpoint" || !checkpointBlocked,
+      ),
+    [href, checkpointBlocked],
+  );
   const [name, setName] = useState(distribution.name);
   const [basePath, setBasePath] = useState(distribution.base_path);
   const [hidden, setHidden] = useState(distribution.hidden);
+  const [contentGuard, setContentGuard] = useState(distribution.content_guard ?? "");
+  const contentGuards = useContentGuards();
   const initialAdvancedValues = useMemo(
     () => initialDescriptorValues(fields, distribution),
     [fields, distribution],
@@ -45,6 +57,7 @@ export function EditDistributionMetadataDialog({
     name !== distribution.name ||
     normalizedBasePath !== distribution.base_path.replace(/^\/+|\/+$/g, "") ||
     hidden !== distribution.hidden ||
+    contentGuard !== (distribution.content_guard ?? "") ||
     isDirtyValue(advancedValues, initialAdvancedValues);
   const canSubmit =
     Boolean(href) && Boolean(name.trim()) && Boolean(normalizedBasePath) && !isSubmitting;
@@ -72,6 +85,7 @@ export function EditDistributionMetadataDialog({
           name: name.trim(),
           base_path: normalizedBasePath,
           hidden,
+          content_guard: contentGuard || null,
           ...advanced,
         },
         "Unable to update distribution.",
@@ -115,8 +129,19 @@ export function EditDistributionMetadataDialog({
           onBasePathChange={setBasePath}
           hidden={hidden}
           onHiddenChange={setHidden}
+          contentGuard={contentGuard}
+          onContentGuardChange={setContentGuard}
+          contentGuards={contentGuards.data?.results ?? []}
+          contentGuardsLoading={contentGuards.isLoading}
+          contentGuardsError={contentGuards.isError}
+          onRetryContentGuards={() => void contentGuards.refetch()}
         />
 
+        {contentPolicy.onDemand ? (
+          <InlineAlert tone="warning" title="Checkpoint distributions are unavailable">
+            <p className="text-meta">{contentPolicy.reason}</p>
+          </InlineAlert>
+        ) : null}
         <DescriptorFields
           idPrefix="edit-distribution-advanced"
           fields={fields}

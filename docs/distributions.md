@@ -65,8 +65,14 @@ explicitly.
 
 ### Distribution details
 
-Configuration and lifecycle metadata: created and updated timestamps, content guard, labels, and
-the API href.
+Configuration and lifecycle metadata: created and updated timestamps, content
+guard, labels, and the API href. The guard is resolved to its name and type; an
+unresolved reference falls back to the raw href.
+
+The **Content guard** picker lives in the shared metadata form used by create and
+**Edit**. It lists guards from `/contentguards/` and includes **No content guard**
+to clear the field. Changing the content source never changes the guard. See
+[Content guards](content-guards.md).
 
 ### Content source
 

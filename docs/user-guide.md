@@ -14,7 +14,9 @@ installation with a small demonstration dataset.
 | Page | What it covers |
 | --- | --- |
 | [Installation](installation.md) | Local stack, first admin, production image, Helm |
-| [Configuration](configuration.md) | `config.json`, auth modes, base paths, polling |
+| [Configuration](configuration.md) | `config.json`, auth modes, base paths, polling, telemetry posture |
+| [Telemetry](telemetry.md) | Prompt-only anonymous heartbeat, consent, and data controls |
+| [Privacy](privacy.md) | Controller, legal bases, subprocessors, retention, and your rights |
 | [Getting started](getting-started.md) | Signing in, navigation, the shell, themes |
 | [Single sign-on](sso.md) | Full OIDC gateway runbook for every supported provider |
 | [Signing](signing.md) | RPM metadata signing, keys, verification, rotation |
@@ -29,12 +31,14 @@ installation with a small demonstration dataset.
 | [Remotes](remotes.md) | Upstream sources, plugin fields, write-only credentials |
 | [Distributions](distributions.md) | Content endpoints, metadata edits, changing the content source |
 | [Publications](publications.md) | Immutable snapshots, filtering, inspecting, deleting |
-| [Content](content.md) | Browsing content types, grouping, uploads, vulnerability badges |
-| [Tasks](tasks.md) | Task history, progress, results, cancellation, workers |
+| [Content](content.md) | Plugins & Content, plugin cards, grouping, uploads, vulnerability badges |
+| [Artifacts](artifacts.md) | Stored files, checksums, core artifact downloads, object storage |
+| [Tasks and Pulp Services](tasks.md) | Task history, cancellation, pods, workers, health |
 | [Operations](operations.md) | Orphan cleanup, artifact repair, space reclamation, schedules |
 | [Users, groups, and roles](rbac.md) | Accounts, membership, role assignment, custom roles |
 | [Import and export](import-export.md) | Pulp exports, filesystem exports, importers, runs |
-| [Administration](administration.md) | Signing services, plugins, API admin, settings |
+| [Content guards](content-guards.md) | Redirect, header, X.509, and RHSM distribution guards |
+| [Administration](administration.md) | Signing services, plugin inventory, API admin, settings |
 
 ## Developer guide
 

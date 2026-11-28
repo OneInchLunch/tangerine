@@ -15,6 +15,15 @@ export type FieldDescriptor =
   | {
       key: string;
       label: string;
+      type: "text-area";
+      placeholder?: string;
+      help?: string;
+      required?: boolean;
+      rows?: number;
+    }
+  | {
+      key: string;
+      label: string;
       type: "number";
       placeholder?: string;
       help?: string;
@@ -151,6 +160,7 @@ export function buildDescriptorBody(
         break;
       }
       case "text":
+      case "text-area":
       case "select":
       case "signing-service":
         body[field.key] = text;

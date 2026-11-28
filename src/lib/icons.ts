@@ -1,4 +1,5 @@
 import {
+  Archive,
   ArrowRightLeft,
   BookOpen,
   Boxes,
@@ -8,9 +9,9 @@ import {
   Layers,
   LayoutDashboard,
   ListChecks,
-  Puzzle,
   Server,
   Share2,
+  ShieldCheck,
   Signature,
   UserRound,
   UsersRound,
@@ -31,6 +32,7 @@ export const entityIcons = {
   distributions: Share2,
   publications: BookOpen,
   content: Layers,
+  artifacts: Archive,
   tasks: ListChecks,
   workers: Server,
   operations: Wrench,
@@ -39,6 +41,6 @@ export const entityIcons = {
   groups: UsersRound,
   roles: KeySquare,
   signing: Signature,
-  plugins: Puzzle,
+  contentGuards: ShieldCheck,
   apiAdmin: Braces,
 } as const;

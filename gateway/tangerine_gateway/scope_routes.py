@@ -405,6 +405,77 @@ def register_scope_routes(
         return await _scope_result(pulp, result)
 
 
+    @router.post("/scope/repository-modify")
+    async def scope_modify_repository(
+        request: Request, pulp: PulpClient = Depends(pulp_dep)
+    ) -> JSONResponse:
+        require_csrf(request)
+        actor, provider, prns, is_super = await _scope_context(request, pulp)
+        data = await request.json()
+        href = _scope_path(str(data.get("href") or ""), ("repositories",))
+        body = dict(_scope_body(data.get("body")))
+        allowed_fields = {"base_version", "add_content_units", "remove_content_units"}
+        if set(body) - allowed_fields:
+            raise HTTPException(
+                status_code=400, detail="unsupported repository modify field"
+            )
+        prn = await _require_repository_scope(
+            pulp, href, prns, is_super=is_super
+        )
+        base_version = body.get("base_version")
+        if isinstance(base_version, str) and base_version:
+            base_href = _scope_href(base_version)
+            await _require_version_scope(pulp, base_href, prns, is_super=is_super)
+            version = await pulp.get_resource(base_href)
+            if (version or {}).get("repository") != href:
+                raise HTTPException(
+                    status_code=400,
+                    detail="base version does not belong to this repository",
+                )
+        for field in ("add_content_units", "remove_content_units"):
+            units = body.get(field) or []
+            if not isinstance(units, list):
+                raise HTTPException(
+                    status_code=400, detail=f"{field} must be a list"
+                )
+            for unit in units:
+                unit_href = _scope_href(str(unit))
+                if "/content/" not in unit_href:
+                    raise HTTPException(
+                        status_code=400, detail="invalid content unit"
+                    )
+                if await pulp.get_resource(unit_href) is None:
+                    raise HTTPException(
+                        status_code=400, detail="content unit not found"
+                    )
+        result = await pulp.request_json(
+            "POST", f"{href}modify/", json=dict(body)
+        )
+        _audit_scope(actor, provider.id, "scope.repository.modify", prn)
+        return await _scope_result(pulp, result)
+
+
+    @router.post("/scope/repository-version")
+    async def scope_delete_repository_version(
+        request: Request, pulp: PulpClient = Depends(pulp_dep)
+    ) -> JSONResponse:
+        require_csrf(request)
+        actor, provider, prns, is_super = await _scope_context(request, pulp)
+        data = await request.json()
+        method = str(data.get("method") or "DELETE").upper()
+        if method != "DELETE":
+            raise HTTPException(status_code=400, detail="invalid scope method")
+        href = _scope_path(str(data.get("href") or ""), ("repositories",))
+        prn = await _require_version_scope(
+            pulp, href, prns, is_super=is_super
+        )
+        result = await pulp.request_json("DELETE", href)
+        _audit_scope(
+            actor, provider.id, "scope.repository.version.delete", prn
+        )
+        return await _scope_result(pulp, result)
+
+
     @router.post("/scope/remotes")
     async def scope_create_remote(
         request: Request, pulp: PulpClient = Depends(pulp_dep)

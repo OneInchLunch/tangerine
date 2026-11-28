@@ -53,14 +53,25 @@ export const navigation: NavSection[] = [
         icon: entityIcons.publications,
         requires: "content",
       },
-      { label: "Content", to: "/content", icon: entityIcons.content, requires: "content" },
+      {
+        label: "Plugins & Content",
+        to: "/content",
+        icon: entityIcons.content,
+        requires: "content",
+      },
+      { label: "Artifacts", to: "/artifacts", icon: entityIcons.artifacts, requires: "content" },
     ],
   },
   {
     label: "Operations",
     items: [
       { label: "Tasks", to: "/tasks", icon: entityIcons.tasks, requires: "tasks" },
-      { label: "Workers", to: "/workers", icon: entityIcons.workers, requires: "workers" },
+      {
+        label: "Pulp Services",
+        to: "/workers",
+        icon: entityIcons.workers,
+        requires: "workers",
+      },
       {
         label: "Operations",
         to: "/operations",
@@ -82,7 +93,12 @@ export const navigation: NavSection[] = [
       { label: "Groups", to: "/groups", icon: entityIcons.groups, adminOnly: true },
       { label: "Roles", to: "/roles", icon: entityIcons.roles, adminOnly: true },
       { label: "Signing", to: "/signing", icon: entityIcons.signing, requires: "signing" },
-      { label: "Plugins", to: "/plugins", icon: entityIcons.plugins },
+      {
+        label: "Content guards",
+        to: "/content-guards",
+        icon: entityIcons.contentGuards,
+        adminOnly: true,
+      },
       { label: "API admin", to: "/api-admin", icon: entityIcons.apiAdmin, adminOnly: true },
     ],
   },

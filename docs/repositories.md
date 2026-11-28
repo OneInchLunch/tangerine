@@ -62,6 +62,7 @@ because the combined response omits fields such as `autopublish`.
 | API data | Shows the plugin-specific JSON in the bottom pane |
 | Remote | Opens the attached remote's detail page, when one is set |
 | Sync | Starts `POST <repository>/sync/` using the configured remote |
+| Modify content | Adds or removes content units to create a new version |
 | Delete | Confirmation that requires typing the repository name |
 
 **Latest version content** summarises the newest version: total content units and a count per
@@ -79,7 +80,32 @@ endpoints. Distribution creation never overwrites an existing name or base path.
 assignments. See [Users, groups, and roles](rbac.md).
 
 **Repository versions** lists immutable snapshots newest first, with content counts, base version,
-and update time. Each row has a snapshot button.
+and update time. Each row has a snapshot button and, for every non-latest version, a delete button.
+
+### Modifying content
+
+**Modify content** on the latest-version card opens a dialog that creates a new version without a
+sync or upload:
+
+1. Choose the **base version** the new version starts from. It defaults to the newest version.
+2. Choose a **content type** and search its units.
+3. Switch between **Add content** and **Remove content**. Adding browses the global content
+   collection; removing browses only units present in the chosen base version.
+4. Select units, review the chips for both lists, and choose **Apply changes**.
+
+Tangerine posts `base_version`, `add_content_units`, and `remove_content_units` to Pulp's
+`modify/` endpoint and waits for the task. The same unit cannot be in both lists. A successful
+change refreshes the version history; earlier versions are untouched.
+
+Repository-scoped SSO admins use the gateway's scoped modify endpoint, so the action stays
+available without granting direct repository PATCH rights.
+
+### Deleting a version
+
+The trash button on a non-latest version asks for confirmation, then deletes that version. Pulp
+refuses to delete the repository's latest version, so the button is hidden there. Content and
+artifacts still referenced by another version or publication are preserved; deleting the last
+reference does not reclaim storage until orphan cleanup runs. See [Operations](operations.md).
 
 ### Version snapshots
 

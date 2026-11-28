@@ -10,6 +10,9 @@ interface StatCardProps {
   hint?: string;
   tone?: "brand" | "neutral" | "success" | "info";
   className?: string;
+  /** Render the card as a keyboard-accessible action. */
+  onClick?: () => void;
+  ariaLabel?: string;
 }
 
 const toneClasses = {
@@ -26,9 +29,33 @@ export function StatCard({
   hint,
   tone = "brand",
   className,
+  onClick,
+  ariaLabel,
 }: StatCardProps) {
+  const interactive = Boolean(onClick);
   return (
-    <Card className={cn("flex items-center gap-4 p-4", className)}>
+    <Card
+      className={cn(
+        "flex items-center gap-4 p-4",
+        interactive &&
+          "cursor-pointer transition-colors hover:border-orange-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/60 dark:hover:border-orange-900/70",
+        className,
+      )}
+      {...(interactive
+        ? {
+            role: "button",
+            tabIndex: 0,
+            "aria-label": ariaLabel ?? label,
+            onClick,
+            onKeyDown: (event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                onClick?.();
+              }
+            },
+          }
+        : {})}
+    >
       <div
         className={cn(
           "flex size-10 shrink-0 items-center justify-center rounded-lg",

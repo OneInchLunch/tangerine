@@ -51,6 +51,7 @@ spec:
 
   api:
     replicas: {{ .Values.replicas.api }}
+    {{- include "pulp.databaseEnv" . | nindent 4 }}
     {{- with .Values.resources.api }}
     resource_requirements:
       {{- toYaml . | nindent 6 }}
@@ -70,6 +71,7 @@ spec:
 
   content:
     replicas: {{ .Values.replicas.content }}
+    {{- include "pulp.databaseEnv" . | nindent 4 }}
     {{- with .Values.resources.content }}
     resource_requirements:
       {{- toYaml . | nindent 6 }}
@@ -89,6 +91,7 @@ spec:
 
   worker:
     replicas: {{ .Values.replicas.worker }}
+    {{- include "pulp.databaseEnv" . | nindent 4 }}
     {{- with .Values.resources.worker }}
     resource_requirements:
       {{- toYaml . | nindent 6 }}
@@ -135,6 +138,14 @@ spec:
   {{- end }}
 
   custom_pulp_settings: {{ include "pulp.settingsConfigMapName" . | quote }}
+
+  {{- if .Values.trustedCa.enabled }}
+  {{- if not (contains ":" .Values.trustedCa.configMapKey) }}
+  {{- fail "trustedCa.configMapKey must use the form configmap-name:key" }}
+  {{- end }}
+  mount_trusted_ca: true
+  mount_trusted_ca_configmap_key: {{ .Values.trustedCa.configMapKey | quote }}
+  {{- end }}
 
   {{- if .Values.signing.enabled }}
   signing_secret: {{ default (printf "%s-signing-key" (include "pulp.fullname" .)) .Values.signing.existingSecret | quote }}

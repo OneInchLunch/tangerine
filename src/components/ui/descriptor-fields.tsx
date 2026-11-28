@@ -92,6 +92,31 @@ export function DescriptorFields({
           );
         }
 
+        if (field.type === "text-area") {
+          return (
+            <div key={field.key} className="space-y-1.5">
+              <Label htmlFor={id}>{field.label}</Label>
+              <Textarea
+                id={id}
+                rows={field.rows ?? 6}
+                value={typeof value === "string" ? value : ""}
+                onChange={(event) => onChange(field.key, event.target.value)}
+                placeholder={field.placeholder}
+                disabled={disabled}
+                required={field.required}
+                spellCheck={false}
+                className="font-mono text-xs"
+                aria-describedby={field.help ? helpId : undefined}
+              />
+              {field.help ? (
+                <p id={helpId} className="text-meta text-zinc-400 dark:text-zinc-500">
+                  {field.help}
+                </p>
+              ) : null}
+            </div>
+          );
+        }
+
         if (field.type === "json" || field.type === "string-list") {
           return (
             <div key={field.key} className="space-y-1.5">

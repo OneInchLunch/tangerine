@@ -36,3 +36,7 @@ docker-compose.override.yaml
 !deploy/helm/**/templates/*secret*.yaml
 kubeconfig
 *.kubeconfig
+
+# Generated documentation site
+site/
+.venv-docs/

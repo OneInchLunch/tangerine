@@ -10,6 +10,8 @@ export const queryKeys = {
   counts: {
     all: ["count"] as const,
     resource: (resource: string) => ["count", resource] as const,
+    repositories: (types: string[], prns?: string) =>
+      ["count", "repositories", types.join(","), prns ?? ""] as const,
   },
 
   repositories: {
@@ -52,6 +54,8 @@ export const queryKeys = {
     recent: (limit: number) => ["tasks", "recent", limit] as const,
     active: ["tasks", "active"] as const,
     detail: (taskId?: string) => ["task", taskId] as const,
+    stats: (params?: QueryParams) => ["tasks", "stats", params] as const,
+    recentFailures: (limit: number) => ["tasks", "recent-failures", limit] as const,
   },
 
   objectRoles: (href?: string | null) => ["object-roles", href] as const,
@@ -70,6 +74,12 @@ export const queryKeys = {
       ["gateway", "groups", providerId, query] as const,
     accessPolicies: ["gateway", "access-policies"] as const,
   },
+
+  telemetry: {
+    status: ["telemetry", "status"] as const,
+    consent: ["telemetry", "consent"] as const,
+  },
+  pulpServices: ["pulp-services"] as const,
 
   apiList: {
     all: ["api-list"] as const,

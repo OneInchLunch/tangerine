@@ -60,8 +60,8 @@ thing to compare with the ingress.
 ## Production image
 
 ```sh
-docker build --build-arg VITE_BASE_PATH=/ui/ -t tangerine:0.1.4 .
-docker run --rm -p 8090:8080 tangerine:0.1.4
+docker build --build-arg VITE_BASE_PATH=/ui/ -t tangerine:0.2.0 .
+docker run --rm -p 8090:8080 tangerine:0.2.0
 curl http://127.0.0.1:8090/healthz
 ```
 
@@ -80,9 +80,13 @@ the image with the matching value. Runtime config alone cannot move assets.
 Published images:
 
 ```sh
-docker pull oneinchlunch/tangerine-ui:0.1.4
+docker pull oneinchlunch/tangerine-ui:0.2.0
 docker pull oneinchlunch/tangerine-gateway:0.1.0   # optional SSO gateway
 ```
+
+The optional telemetry agent image, `oneinchlunch/tangerine-telemetry-agent`, is
+published with the release that enables prompt-only telemetry. Until then, set
+`telemetry.mode: disabled` or use the image tag published with that release.
 
 ## Runtime configuration
 
@@ -127,8 +131,8 @@ Use this when Pulp is already deployed.
 ```sh
 helm upgrade --install tangerine \
   oci://registry-1.docker.io/oneinchlunch/tangerine \
-  --version 0.2.4 --namespace pulp \
-  --set image.tag=0.1.4 \
+  --version 0.3.0 --namespace pulp \
+  --set image.tag=0.2.0 \
   --set ingress.hosts[0].host=pulp.example.com \
   --set ingress.tls[0].secretName=pulp-tls
 ```

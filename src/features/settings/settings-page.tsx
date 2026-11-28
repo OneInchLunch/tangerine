@@ -6,6 +6,7 @@ import { DetailRow } from "@/components/ui/detail-row";
 import { PageHeader } from "@/components/ui/page-header";
 import { useAdminCsrf, useStatus } from "@/hooks/queries";
 import { getConfig } from "@/lib/config";
+import { canManageTelemetry } from "@/lib/telemetry";
 import { isSsoManagedUser } from "@/lib/sso";
 import { coreVersion } from "@/lib/status";
 import { cn } from "@/lib/utils";
@@ -13,6 +14,8 @@ import { useTheme } from "@/theme/theme-provider";
 import { Check, LogOut, Monitor, Moon, Sun } from "lucide-react";
 import { useState } from "react";
 import { SsoPanel } from "./sso-panel";
+import { PrivacyPanel } from "./privacy-panel";
+import { TelemetryPanel } from "./telemetry-panel";
 
 export function SettingsPage() {
   const config = getConfig();
@@ -25,6 +28,7 @@ export function SettingsPage() {
   const canManageSso = capabilities
     ? capabilities.manageSso
     : Boolean(user?.is_staff && adminCsrf.isSuccess);
+  const canManageTelemetrySettings = canManageTelemetry(user, session);
   const ssoManaged = isSsoManagedUser(user, config.ssoManagedGroup);
   const { theme, setTheme, resolvedTheme } = useTheme();
   const status = useStatus();
@@ -45,6 +49,10 @@ export function SettingsPage() {
     { id: "settings-connection", label: "Connection" },
     { id: "settings-appearance", label: "Appearance" },
     { id: "settings-session", label: "Session" },
+    { id: "settings-privacy", label: "Privacy" },
+    ...(config.telemetry.enabled && canManageTelemetrySettings
+      ? [{ id: "settings-telemetry", label: "Telemetry" }]
+      : []),
     ...(config.authMode === "gateway" && canManageSso
       ? [{ id: "settings-sso", label: "SSO" }]
       : []),
@@ -188,6 +196,10 @@ export function SettingsPage() {
           </CardContent>
         </Card>
       </div>
+
+      <PrivacyPanel />
+
+      {config.telemetry.enabled && canManageTelemetrySettings ? <TelemetryPanel /> : null}
 
       {config.authMode === "gateway" && canManageSso ? (
         <div id="settings-sso" className="scroll-mt-24">

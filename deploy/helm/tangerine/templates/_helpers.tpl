@@ -174,3 +174,114 @@ Name of the Secret holding POSTGRES_* keys for the gateway database.
 {{- fail "postgres.mode must be internal or external" -}}
 {{- end -}}
 {{- end }}
+
+{{/*
+Telemetry mode. Disabled by default so a public chart never deploys an agent
+or sends data without an explicit opt-in.
+*/}}
+{{- define "tangerine.telemetryMode" -}}
+{{- $mode := default "disabled" .Values.telemetry.mode -}}
+{{- if not (has $mode (list "disabled" "prompt")) -}}
+{{- fail "telemetry.mode must be disabled or prompt" -}}
+{{- end -}}
+{{- $mode -}}
+{{- end }}
+
+{{/*
+"true" when the telemetry agent should be rendered; empty otherwise.
+*/}}
+{{- define "tangerine.telemetryEnabled" -}}
+{{- if ne (include "tangerine.telemetryMode" .) "disabled" -}}true{{- end -}}
+{{- end }}
+
+{{/*
+Telemetry resource name.
+*/}}
+{{- define "tangerine.telemetryName" -}}
+{{- printf "%s-telemetry" (include "tangerine.fullname" .) | trunc 63 | trimSuffix "-" }}
+{{- end }}
+
+{{/*
+ServiceAccount used by the agent's read-only Pulp pod view.
+*/}}
+{{- define "tangerine.telemetryServiceAccountName" -}}
+{{- printf "%s-services" (include "tangerine.telemetryName" .) | trunc 63 | trimSuffix "-" }}
+{{- end }}
+
+{{/*
+Telemetry selector labels.
+*/}}
+{{- define "tangerine.telemetrySelectorLabels" -}}
+app.kubernetes.io/name: {{ printf "%s-telemetry" (include "tangerine.name" .) | trunc 63 | trimSuffix "-" }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end }}
+
+{{/*
+Telemetry labels.
+*/}}
+{{- define "tangerine.telemetryLabels" -}}
+helm.sh/chart: {{ include "tangerine.chart" . }}
+{{ include "tangerine.telemetrySelectorLabels" . }}
+{{- if .Chart.AppVersion }}
+app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+{{- end }}
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- end }}
+
+{{/*
+Telemetry image reference.
+*/}}
+{{- define "tangerine.telemetryImage" -}}
+{{- printf "%s:%s" .Values.telemetry.image.repository (.Values.telemetry.image.tag | default .Chart.AppVersion) -}}
+{{- end }}
+
+{{/*
+Public ingest endpoint. Required whenever the agent is enabled.
+*/}}
+{{- define "tangerine.telemetryEndpoint" -}}
+{{- if eq (include "tangerine.telemetryMode" .) "disabled" -}}
+{{- "" -}}
+{{- else -}}
+{{- required "telemetry.endpoint is required when telemetry.mode is prompt" .Values.telemetry.endpoint | trimSuffix "/" -}}
+{{- end -}}
+{{- end }}
+
+{{/*
+Deployment environment for the heartbeat: dev or prod.
+*/}}
+{{- define "tangerine.telemetryEnvironment" -}}
+{{- $environment := default "prod" .Values.telemetry.environment -}}
+{{- if not (has $environment (list "dev" "prod")) -}}
+{{- fail "telemetry.environment must be dev or prod" -}}
+{{- end -}}
+{{- $environment -}}
+{{- end }}
+
+{{/*
+External origin used for the agent's same-origin check.
+*/}}
+{{- define "tangerine.telemetryExternalBaseUrl" -}}
+{{- if .Values.telemetry.externalBaseUrl -}}
+{{- .Values.telemetry.externalBaseUrl | trimSuffix "/" -}}
+{{- else -}}
+{{- include "tangerine.gatewayExternalUrl" . -}}
+{{- end -}}
+{{- end }}
+
+{{/*
+Internal gateway URL used to validate gateway-mode sessions.
+*/}}
+{{- define "tangerine.telemetryGatewayUrl" -}}
+{{- if .Values.telemetry.gatewayUrl -}}
+{{- .Values.telemetry.gatewayUrl | trimSuffix "/" -}}
+{{- else if .Values.gateway.enabled -}}
+{{- printf "http://%s:%v" (include "tangerine.gatewayName" .) .Values.gateway.port -}}
+{{- end -}}
+{{- end }}
+
+{{/*
+Namespace containing the Pulp API, used by the telemetry NetworkPolicy.
+*/}}
+{{- define "tangerine.telemetryPulpNamespace" -}}
+{{- default .Release.Namespace .Values.telemetry.networkPolicy.pulpNamespace -}}
+{{- end }}

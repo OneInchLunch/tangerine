@@ -20,6 +20,8 @@ import {
   repositorySupportsPublicationsFromHref,
 } from "@/lib/repositories";
 import { useApiMutation, usePulpWrite } from "@/hooks/use-api-mutation";
+import { useContentGuards } from "@/hooks/queries";
+import { useRemoteContentPolicy } from "@/hooks/use-repository-policy";
 import { useAuth } from "@/auth/auth-context";
 import { scopeCreateObject } from "@/api/gateway";
 import { mutateAndWait } from "@/api/resources";
@@ -40,10 +42,16 @@ export function CreateDistributionModal({
   const [defaults] = useState(() =>
     uniqueDistributionDefaults(repository.name, existingDistributions),
   );
-  const fields = info?.fields ?? [];
+  const contentPolicy = useRemoteContentPolicy(repository.remote ?? undefined);
+  const checkpointBlocked = contentPolicy.onDemand || contentPolicy.isLoading;
+  const fields = (info?.fields ?? []).filter(
+    (field) => field.key !== "checkpoint" || !checkpointBlocked,
+  );
   const [name, setName] = useState(defaults.name);
   const [basePath, setBasePath] = useState(defaults.basePath);
   const [hidden, setHidden] = useState(false);
+  const [contentGuard, setContentGuard] = useState("");
+  const contentGuards = useContentGuards();
   const [advancedValues, setAdvancedValues] = useState<DescriptorValues>(() =>
     initialDescriptorValues(fields),
   );
@@ -121,6 +129,7 @@ export function CreateDistributionModal({
       base_path: normalizedBasePath,
       repository: repository.pulp_href,
       hidden,
+      content_guard: contentGuard || null,
       ...advanced,
     });
   }
@@ -178,7 +187,18 @@ export function CreateDistributionModal({
           onBasePathChange={setBasePath}
           hidden={hidden}
           onHiddenChange={setHidden}
+          contentGuard={contentGuard}
+          onContentGuardChange={setContentGuard}
+          contentGuards={contentGuards.data?.results ?? []}
+          contentGuardsLoading={contentGuards.isLoading}
+          contentGuardsError={contentGuards.isError}
+          onRetryContentGuards={() => void contentGuards.refetch()}
         />
+        {contentPolicy.onDemand ? (
+          <InlineAlert tone="warning" title="Checkpoint distributions are unavailable">
+            <p className="text-meta">{contentPolicy.reason}</p>
+          </InlineAlert>
+        ) : null}
         <DescriptorFields
           idPrefix="create-distribution-advanced"
           fields={fields}

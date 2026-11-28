@@ -135,3 +135,25 @@ To copy providers from a previous SQLite gateway database:
   python gateway/scripts/migrate_sqlite_to_postgres.py \
     --source /path/to/tangerine-gateway.db \
     --target "postgresql://..."
+
+--- Telemetry ---------------------------------------------------------------
+
+{{- if include "tangerine.telemetryEnabled" . }}
+
+The optional anonymous heartbeat agent is deployed:
+
+  Service: {{ include "tangerine.telemetryName" . }}:{{ .Values.telemetry.service.port }}
+  Path:    /telemetry on the Tangerine host
+  Mode:    {{ include "tangerine.telemetryMode" . }}
+  Endpoint: {{ include "tangerine.telemetryEndpoint" . }}
+
+It sends nothing until an administrator allows it in Settings -> Telemetry.
+The first administrator to sign in sees a consent notice. Review the exact
+payload there before allowing it. Turning it off stops sends immediately.
+
+{{- else }}
+
+Telemetry is disabled (telemetry.mode=disabled). No agent pod is deployed and
+the UI never calls /telemetry. Set telemetry.mode=prompt to deploy the agent;
+an administrator must still allow it before any data is sent.
+{{- end }}

@@ -31,6 +31,8 @@ export interface PluginDefinition {
   distribution?: DistributionDefinition;
   publication?: PublicationDefinition;
   autopublish?: { deprecated: boolean };
+  /** Plugin exposes checkpoint publications and checkpoint distributions. */
+  checkpoint?: boolean;
   /** `pulp_type` values used by the combined repositories list filter. */
   repositoryFilterTypes: string[];
   /** `pulp_type` values used by the combined remotes list filter. */
@@ -159,6 +161,7 @@ export const PLUGINS: PluginDefinition[] = [
       ],
     },
     autopublish: { deprecated: false },
+    checkpoint: true,
     remoteFilterTypes: ["deb.apt-remote"],
   },
   {
@@ -192,6 +195,7 @@ export const PLUGINS: PluginDefinition[] = [
       ],
     },
     autopublish: { deprecated: false },
+    checkpoint: true,
     remoteFilterTypes: ["file.file", "file.git"],
   },
   {
@@ -365,6 +369,7 @@ export const PLUGINS: PluginDefinition[] = [
       ],
     },
     autopublish: { deprecated: false },
+    checkpoint: true,
     remoteFilterTypes: ["rpm.rpm", "rpm.uln"],
   },
 ];
@@ -401,6 +406,10 @@ export function repositorySupportsPublications(type?: string | null): boolean {
   return Boolean(pluginForRepositoryType(type)?.publication);
 }
 
+export function repositorySupportsCheckpoints(type?: string | null): boolean {
+  return Boolean(pluginForRepositoryType(type)?.checkpoint);
+}
+
 export function publicationResourceForRepositoryType(type?: string | null): string | undefined {
   return pluginForRepositoryType(type)?.publication?.apiPath;
 }
@@ -419,8 +428,13 @@ export function pluginForPublicationType(
 }
 
 /** Repository `pulp_type` values that can produce publications. */
-export function publicationRepositoryPulpTypes(): string[] {
-  return PLUGINS.flatMap((plugin) => (plugin.publication ? plugin.repositoryFilterTypes : []));
+export function publicationRepositoryPulpTypes(
+  installedComponents?: ReadonlySet<string>,
+): string[] {
+  return PLUGINS.filter(
+    (plugin) =>
+      plugin.publication && (!installedComponents || installedComponents.has(plugin.component)),
+  ).flatMap((plugin) => plugin.repositoryFilterTypes);
 }
 
 export function repositoryRemoteFilterTypes(type?: string | null): string[] {

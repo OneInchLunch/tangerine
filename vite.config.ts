@@ -20,6 +20,9 @@ const proxy = {
 
 export default defineConfig({
   base: process.env.VITE_BASE_PATH ?? "/ui/",
+  define: {
+    __APP_VERSION__: JSON.stringify(process.env.VITE_APP_VERSION || "0.0.0"),
+  },
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {

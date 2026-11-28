@@ -54,6 +54,23 @@ database:
   # verifying the server certificate; use "verify-full" and mount the CA when
   # you want verification.
   sslmode: require
+  # Reuse PostgreSQL connections in the api, content, and worker pods. The Pulp
+  # Operator writes CONN_MAX_AGE = 0 into settings.py, so every request
+  # otherwise opens a new TLS connection, which is very slow with a remote
+  # database. Set to 0 to disable reuse.
+  connMaxAge: 300
+  # Ping a pooled connection before a request so a restarted or dropped
+  # database reconnects transparently.
+  connHealthChecks: true
+
+# Mount a custom CA bundle into every Pulp pod so database, Redis, object
+# storage, and other TLS endpoints can be verified. On vanilla Kubernetes the
+# ConfigMap must exist in the Pulp namespace and configMapKey uses the form
+# "configmap-name:key". On OpenShift the operator can use the cluster proxy CA
+# without a ConfigMap.
+trustedCa:
+  enabled: false
+  configMapKey: ""
 
 cache:
   enabled: true

@@ -2,8 +2,8 @@ apiVersion: v2
 name: tangerine
 description: A modern web console for Pulp, served as a static SPA alongside Pulp in Kubernetes.
 type: application
-version: 0.2.4
-appVersion: "0.1.4"
+version: 0.3.0
+appVersion: "0.2.0"
 kubeVersion: ">=1.25.0-0"
 home: https://github.com/OneInchLunch/tangerine
 sources:
@@ -25,8 +25,12 @@ annotations:
       image: oneinchlunch/tangerine-ui:0.1.4
     - name: tangerine-gateway
       image: oneinchlunch/tangerine-gateway:0.1.0
+    - name: tangerine-telemetry-agent
+      image: oneinchlunch/tangerine-telemetry-agent:0.1.4
   artifacthub.io/changes: |
     - kind: added
-      description: Superuser-only RPM repository metadata signing
+      description: Optional, opt-in anonymous heartbeat agent with a first-run consent notice
+    - kind: added
+      description: Telemetry settings card, payload preview, and server-side deletion
     - kind: changed
-      description: Image tag 0.1.4
+      description: Chart version 0.3.0

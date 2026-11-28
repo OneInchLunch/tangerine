@@ -50,9 +50,9 @@ Navigation is grouped by job:
 | Group | Screens |
 | --- | --- |
 | Overview | Dashboard |
-| Content | Repositories, Remotes, Distributions, Publications, Content |
-| Operations | Tasks, Workers, Operations, Import / export |
-| Administration | Users, Groups, Roles, Signing, Plugins, API admin |
+| Content | Repositories, Remotes, Distributions, Publications, Plugins & Content, Artifacts |
+| Operations | Tasks, Pulp Services, Operations, Import / export |
+| Administration | Users, Groups, Roles, Signing, Content guards, API admin |
 
 Settings is pinned to the bottom of the rail, next to the account block.
 
@@ -96,8 +96,8 @@ A few Pulp concepts have no writable REST API, and Tangerine does not pretend ot
 
 - Signing services are inventory-only; register them with `pulpcore-manager add-signing-service`
   on the Pulp host.
-- Plugins are reported by Pulp but cannot be installed from the API; changing the plugin set means
-  a new Pulp image.
+- Plugins are reported by Pulp but cannot be installed from the API; the Plugins & Content page is
+  inventory-only, and changing the plugin set means a new Pulp image.
 - Publications are immutable once created.
 
 [Administration](administration.md) covers these screens in detail.

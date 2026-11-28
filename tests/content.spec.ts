@@ -1,65 +1,87 @@
 import { expect, test } from "@playwright/test";
-import { login } from "./helpers";
+import { csrfToken, deleteResource, login, uniqueName } from "./helpers";
 
 test("content types open in a side drawer", async ({ page }) => {
+  test.setTimeout(120_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await login(page);
-  await page.getByRole("link", { name: "Content", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Content", exact: true })).toBeVisible();
+  const csrf = await csrfToken(page);
+  const fileRepo = await page.request.post("/pulp/api/v3/repositories/file/file/", {
+    headers: { "X-CSRFToken": csrf },
+    data: { name: uniqueName("e2e-content-file") },
+  });
+  const rpmRepo = await page.request.post("/pulp/api/v3/repositories/rpm/rpm/", {
+    headers: { "X-CSRFToken": csrf },
+    data: { name: uniqueName("e2e-content-rpm") },
+  });
+  expect(fileRepo.ok()).toBeTruthy();
+  expect(rpmRepo.ok()).toBeTruthy();
+  const fileHref = ((await fileRepo.json()) as { pulp_href: string }).pulp_href;
+  const rpmHref = ((await rpmRepo.json()) as { pulp_href: string }).pulp_href;
 
-  await page.getByLabel("Filter content types").fill("file");
-  const filePlugin = page.getByRole("button", { name: /^File\b/ });
-  await expect(filePlugin).toHaveAttribute("aria-expanded", "true");
-  await page.getByRole("button", { name: /^Files/ }).click();
+  try {
+    await page.getByRole("link", { name: "Plugins & Content", exact: true }).click();
+    await expect(
+      page.getByRole("heading", { name: "Plugins & Content", exact: true }),
+    ).toBeVisible();
 
-  const drawer = page.getByRole("dialog", { name: "File Files content" });
-  await expect(drawer).toBeVisible();
-  await expect(page.getByRole("heading", { name: "File · Files" })).toBeVisible();
-  expect(new URL(page.url()).searchParams.get("plugin")).toBe("file");
-  expect(new URL(page.url()).searchParams.get("type")).toBe("files");
-  await expect(page.getByLabel("Filter content types")).toBeVisible();
+    await page.getByLabel("Filter content types").fill("file");
+    const filePlugin = page.getByRole("button", { name: /^File\b/ });
+    await expect(filePlugin).toHaveAttribute("aria-expanded", "true");
+    await page.getByRole("button", { name: /^Files/ }).click();
 
-  await page.reload();
-  await expect(drawer).toBeVisible();
-  await expect(page.getByRole("button", { name: /^File\b/ })).toHaveAttribute(
-    "aria-expanded",
-    "true",
-  );
+    const drawer = page.getByRole("dialog", { name: "File Files content" });
+    await expect(drawer).toBeVisible();
+    await expect(page.getByRole("heading", { name: "File · Files" })).toBeVisible();
+    expect(new URL(page.url()).searchParams.get("plugin")).toBe("file");
+    expect(new URL(page.url()).searchParams.get("type")).toBe("files");
+    await expect(page.getByLabel("Filter content types")).toBeVisible();
 
-  await drawer.getByRole("button", { name: "Close content pane" }).click();
-  await expect(drawer).toHaveCount(0);
-  expect(new URL(page.url()).searchParams.get("plugin")).toBeNull();
-  expect(new URL(page.url()).searchParams.get("type")).toBeNull();
+    await page.reload();
+    await expect(drawer).toBeVisible();
+    await expect(page.getByRole("button", { name: /^File\b/ })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
 
-  await page.getByRole("button", { name: /^Files/ }).click();
-  await expect(drawer).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(drawer).toHaveCount(0);
+    await drawer.getByRole("button", { name: "Close content pane" }).click();
+    await expect(drawer).toHaveCount(0);
+    expect(new URL(page.url()).searchParams.get("plugin")).toBeNull();
+    expect(new URL(page.url()).searchParams.get("type")).toBeNull();
 
-  await page.getByRole("button", { name: /^Files/ }).click();
-  await expect(drawer).toBeVisible();
-  await page
-    .getByRole("button", { name: "Dismiss content pane" })
-    .click({ position: { x: 24, y: 24 } });
-  await expect(drawer).toHaveCount(0);
+    await page.getByRole("button", { name: /^Files/ }).click();
+    await expect(drawer).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(drawer).toHaveCount(0);
 
-  await page.getByLabel("Filter content types").fill("packagegroups");
-  await page.getByRole("button", { name: /^Package groups/ }).click();
-  await expect(page.getByRole("dialog", { name: "RPM Package groups content" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "RPM · Package groups" })).toBeVisible();
+    await page.getByRole("button", { name: /^Files/ }).click();
+    await expect(drawer).toBeVisible();
+    await page
+      .getByRole("button", { name: "Dismiss content pane" })
+      .click({ position: { x: 24, y: 24 } });
+    await expect(drawer).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Close content pane" }).click();
-  await page.getByLabel("Filter content types").fill("");
-  const rpmPlugin = page.getByRole("button", { name: /^RPM\b/ });
-  await expect(rpmPlugin).toHaveAttribute("aria-expanded", "true");
-  await rpmPlugin.click();
-  await expect(rpmPlugin).toHaveAttribute("aria-expanded", "false");
+    await page.getByLabel("Filter content types").fill("packagegroups");
+    await page.getByRole("button", { name: /^Package groups/ }).click();
+    await expect(page.getByRole("dialog", { name: "RPM Package groups content" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "RPM · Package groups" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Close content pane" }).click();
+    await page.getByLabel("Filter content types").fill("");
+    const rpmPlugin = page.getByRole("button", { name: /^RPM\b/ });
+    await expect(rpmPlugin).toHaveAttribute("aria-expanded", "true");
+    await rpmPlugin.click();
+    await expect(rpmPlugin).toHaveAttribute("aria-expanded", "false");
+  } finally {
+    await deleteResource(page, csrf, fileHref);
+    await deleteResource(page, csrf, rpmHref);
+  }
 });
 
 test("API data opens inside the content drawer", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await login(page);
-  await page.getByRole("link", { name: "Content", exact: true }).click();
+  await page.getByRole("link", { name: "Plugins & Content", exact: true }).click();
   await page.getByLabel("Filter content types").fill("file");
   await page.getByRole("button", { name: /^Files/ }).click();
 
