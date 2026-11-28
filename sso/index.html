@@ -1,0 +1,2193 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Tangerine is a modern, full-admin web console for Pulp with repositories, content, tasks, RBAC, and optional OIDC SSO.">
+      
+      
+      
+        <link rel="canonical" href="https://docs.oneinchlunch.com/sso/">
+      
+      
+        <link rel="prev" href="../privacy/">
+      
+      
+        <link rel="next" href="../signing/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/favicon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Single sign-on - Tangerine</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="deep-orange" data-md-color-accent="orange">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#single-sign-on" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Tangerine" class="md-header__button md-logo" aria-label="Tangerine" data-md-component="logo">
+      
+  <img src="../assets/favicon.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Tangerine
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Single sign-on
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="deep-orange" data-md-color-accent="orange"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="deep-orange" data-md-color-accent="orange"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Tangerine" class="md-nav__button md-logo" aria-label="Tangerine" data-md-component="logo">
+      
+  <img src="../assets/favicon.svg" alt="logo">
+
+    </a>
+    Tangerine
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../privacy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Privacy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dashboard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dashboard
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../repositories/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Repositories
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../remotes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Remotes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../distributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Distributions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../publications/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Publications
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../content/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plugins & Content
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../artifacts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Artifacts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tasks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tasks and Pulp Services
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rbac/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Users, groups, and roles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../import-export/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Import and export
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../content-guards/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Content guards
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../administration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Administration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../telemetry/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Telemetry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../privacy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Privacy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Single sign-on
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Single sign-on
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#before-you-begin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Before you begin
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-choose-the-authentication-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Choose the authentication mode
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-prepare-the-database" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Prepare the database
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-create-the-gateway-secrets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Create the gateway secrets
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-deploy-the-gateway" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Deploy the gateway
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-configure-pulp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Configure Pulp
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-wire-traefik" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Wire Traefik
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-register-a-provider" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Register a provider
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="7. Register a provider">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#google-workspace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Google Workspace
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#microsoft-entra-id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Microsoft Entra ID
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#keycloak" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keycloak
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#generic-oidc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Generic OIDC
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-access-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Access rules
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-pulp-roles-and-access-policies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Pulp roles and access policies
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-directory-sync-and-deprovisioning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Directory sync and deprovisioning
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-verify" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Verify
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-troubleshooting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12. Troubleshooting
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#security-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security checklist
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../signing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Signing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_25" >
+        
+          
+          <label class="md-nav__link" for="__nav_25" id="__nav_25_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_25_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_25">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Developer guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../developer/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../developer/development/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../developer/testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../developer/data-layer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data layer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../developer/gateway/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gateway
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../developer/helm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Helm
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../developer/releasing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Releasing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#before-you-begin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Before you begin
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-choose-the-authentication-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Choose the authentication mode
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-prepare-the-database" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Prepare the database
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-create-the-gateway-secrets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Create the gateway secrets
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-deploy-the-gateway" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Deploy the gateway
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-configure-pulp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Configure Pulp
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-wire-traefik" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Wire Traefik
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-register-a-provider" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Register a provider
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="7. Register a provider">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#google-workspace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Google Workspace
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#microsoft-entra-id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Microsoft Entra ID
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#keycloak" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keycloak
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#generic-oidc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Generic OIDC
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-access-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Access rules
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-pulp-roles-and-access-policies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Pulp roles and access policies
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-directory-sync-and-deprovisioning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Directory sync and deprovisioning
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-verify" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Verify
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-troubleshooting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12. Troubleshooting
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#security-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security checklist
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="single-sign-on">Single sign-on<a class="headerlink" href="#single-sign-on" title="Permanent link">&para;</a></h1>
+<p>Tangerine can broker OpenID Connect (OIDC) for a stock Pulp installation. The UI
+is static and cannot complete an OIDC exchange, and Pulp has no token-exchange
+endpoint, so the flow runs in a small Python service in <code>gateway/</code>. The gateway
+owns the OIDC session and answers Traefik <code>forwardAuth</code> requests with an identity
+header that Pulp reads through <code>JSONHeaderRemoteAuthentication</code>.</p>
+<p>SSO is optional. The default is Pulp's local session login. This guide walks
+through a complete gateway deployment, Pulp configuration, provider
+registration, access rules, verification, and troubleshooting.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+  participant B as Browser
+  participant T as Traefik
+  participant G as Gateway
+  participant P as Pulp
+  B-&gt;&gt;G: GET /sso/start?provider=...
+  G--&gt;&gt;B: redirect to IdP (state + PKCE)
+  B-&gt;&gt;G: GET /sso/callback?code=...
+  G-&gt;&gt;P: provision user, sync groups/roles
+  G--&gt;&gt;B: session cookie, redirect to /ui/
+  B-&gt;&gt;T: GET /pulp/api/v3/...
+  T-&gt;&gt;G: forwardAuth /sso/auth
+  G--&gt;&gt;T: 200 + X-Tangerine-Identity
+  T-&gt;&gt;P: request with identity header (inbound copy stripped)
+</code></pre>
+<h2 id="before-you-begin">Before you begin<a class="headerlink" href="#before-you-begin" title="Permanent link">&para;</a></h2>
+<p>You need:</p>
+<ul>
+<li>a public HTTPS origin for the UI and API, for example
+  <code>https://pulp.example.com</code>;</li>
+<li>Traefik (or an equivalent ingress that supports forwardAuth);</li>
+<li>a PostgreSQL database for the gateway, separate from Pulp;</li>
+<li>a Pulp superuser service account for the gateway;</li>
+<li>an OIDC application at your identity provider;</li>
+<li>an ingress that can strip a request header before forwardAuth;</li>
+<li>a CNI that actually enforces NetworkPolicy.</li>
+</ul>
+<blockquote>
+<p>[!warning] The identity header is unsigned
+Pulp trusts the header the gateway injects. The only barriers are ingress
+header stripping and enforced network policy. Do not use this gateway on a
+cluster whose CNI ignores NetworkPolicy.</p>
+</blockquote>
+<h2 id="1-choose-the-authentication-mode">1. Choose the authentication mode<a class="headerlink" href="#1-choose-the-authentication-mode" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Use when</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>session</code></td>
+<td>Local admin or no SSO</td>
+<td>Pulp username/password form</td>
+</tr>
+<tr>
+<td><code>external</code></td>
+<td>An ingress already authenticates users</td>
+<td>Unauthenticated visitors redirect to <code>externalLoginUri</code></td>
+</tr>
+<tr>
+<td><code>gateway</code></td>
+<td>You want provider buttons and Pulp identity</td>
+<td>Provider login through the gateway</td>
+</tr>
+</tbody>
+</table>
+<p>For this guide, set <code>config.authMode: gateway</code> and keep
+<code>config.passwordLoginEnabled: true</code> for break-glass access unless you have a
+separate local admin path.</p>
+<p>Gateway mode never auto-redirects. Only <code>external</code> mode does.</p>
+<h2 id="2-prepare-the-database">2. Prepare the database<a class="headerlink" href="#2-prepare-the-database" title="Permanent link">&para;</a></h2>
+<p>Create a dedicated database and user. Do not reuse Pulp's database or Secret.</p>
+<pre><code class="language-sh">kubectl -n pulp create secret generic tangerine-gateway-db \
+  --from-literal=POSTGRES_HOST=db.example.com \
+  --from-literal=POSTGRES_PORT=5432 \
+  --from-literal=POSTGRES_USERNAME=tangerine_gateway \
+  --from-literal=POSTGRES_PASSWORD='...' \
+  --from-literal=POSTGRES_DB_NAME=tangerine_gateway \
+  --from-literal=POSTGRES_SSLMODE=require
+</code></pre>
+<p>The chart's <code>postgres.mode=external</code> uses this Secret. The bundled single-replica
+PostgreSQL StatefulSet is for evaluation only; use a managed database for HA.</p>
+<h2 id="3-create-the-gateway-secrets">3. Create the gateway secrets<a class="headerlink" href="#3-create-the-gateway-secrets" title="Permanent link">&para;</a></h2>
+<p>The gateway stores provider secrets as files, never in the database.</p>
+<pre><code class="language-sh">kubectl -n pulp create secret generic tangerine-idp-secrets \
+  --from-file=google-client-secret \
+  --from-file=microsoft-client-secret
+</code></pre>
+<ul>
+<li>Each provider's client secret is a file name referenced by the provider row.</li>
+<li>A Google client-secret file must contain the raw secret value, not the
+  downloaded OAuth JSON.</li>
+<li>The Microsoft secret file is the secret <strong>value</strong>, not the secret ID.</li>
+</ul>
+<p>Optional token encryption:</p>
+<pre><code class="language-sh">kubectl -n pulp create secret generic tangerine-token-key \
+  --from-literal=TOKEN_ENCRYPTION_KEY=&quot;$(openssl rand -base64 32)&quot;
+</code></pre>
+<p>When set, the gateway encrypts stored ID tokens and can pass
+<code>id_token_hint</code> on logout.</p>
+<p>Create the gateway's Pulp service-account Secret:</p>
+<pre><code class="language-sh">kubectl -n pulp create secret generic tangerine-gateway-auth \
+  --from-literal=PULP_PASSWORD='...'
+</code></pre>
+<p>The service account must be a Pulp superuser; Pulp has no narrower permission for
+user administration. Never use a human administrator account.</p>
+<h2 id="4-deploy-the-gateway">4. Deploy the gateway<a class="headerlink" href="#4-deploy-the-gateway" title="Permanent link">&para;</a></h2>
+<pre><code class="language-sh">helm upgrade --install tangerine oci://registry-1.docker.io/oneinchlunch/tangerine \
+  --version 0.3.0 --namespace pulp \
+  --set image.tag=0.2.0 \
+  --set config.authMode=gateway \
+  --set ingress.hosts[0].host=pulp.example.com \
+  --set ingress.tls[0].secretName=pulp-tls \
+  --set gateway.enabled=true \
+  --set gateway.externalBaseUrl=https://pulp.example.com \
+  --set gateway.pulpUrl=http://pulp-api-svc:24817 \
+  --set gateway.existingSecret=tangerine-gateway-auth \
+  --set gateway.secretFilesSecret=tangerine-idp-secrets \
+  --set gateway.managedGroup=sso-managed \
+  --set gateway.adminGroup=tangerine-admins \
+  --set gateway.superadminGroup=tangerine-maintainers \
+  --set postgres.mode=external \
+  --set postgres.externalSecret=tangerine-gateway-db \
+  --set gateway.tokenEncryptionKeySecret=tangerine-token-key
+</code></pre>
+<p>Key values:</p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gateway.externalBaseUrl</code></td>
+<td>Public origin used for the callback URI</td>
+</tr>
+<tr>
+<td><code>gateway.pulpUrl</code></td>
+<td>Pulp API service (<code>pulp-api-svc:24817</code>)</td>
+</tr>
+<tr>
+<td><code>gateway.existingSecret</code></td>
+<td>Secret with <code>PULP_PASSWORD</code></td>
+</tr>
+<tr>
+<td><code>gateway.secretFilesSecret</code></td>
+<td>Secret mounted at <code>/run/tangerine/secrets</code></td>
+</tr>
+<tr>
+<td><code>gateway.managedGroup</code></td>
+<td>Marker group for provider-managed accounts</td>
+</tr>
+<tr>
+<td><code>gateway.adminGroup</code></td>
+<td>Pulp group mapped to staff, repository-scoped admins</td>
+</tr>
+<tr>
+<td><code>gateway.superadminGroup</code></td>
+<td>Pulp group mapped to superusers</td>
+</tr>
+<tr>
+<td><code>gateway.tokenEncryptionKeySecret</code></td>
+<td>Optional Fernet key Secret</td>
+</tr>
+</tbody>
+</table>
+<p>The chart creates the gateway Deployment, Service, Ingress, Traefik middlewares,
+and NetworkPolicy. Every gateway resource is conditional on
+<code>gateway.enabled</code>; with SSO off, no gateway pod or gateway database is created.</p>
+<h2 id="5-configure-pulp">5. Configure Pulp<a class="headerlink" href="#5-configure-pulp" title="Permanent link">&para;</a></h2>
+<p>Pulp must accept the identity header. With Pulp Operator, create a ConfigMap and
+reference it with <code>spec.custom_pulp_settings</code>. The field is <strong>not</strong>
+<code>spec.pulp_settings</code>.</p>
+<pre><code class="language-sh">kubectl -n pulp create configmap pulp-sso-settings \
+  --from-literal=authentication_backends='[&quot;django.contrib.auth.backends.ModelBackend&quot;, &quot;pulpcore.backends.ObjectRolePermissionBackend&quot;, &quot;pulpcore.app.authentication.PulpNoCreateRemoteUserBackend&quot;]' \
+  --from-literal=rest_framework__default_authentication_classes='[&quot;pulpcore.app.authentication.BasicAuthentication&quot;, &quot;rest_framework.authentication.SessionAuthentication&quot;, &quot;pulpcore.app.authentication.JSONHeaderRemoteAuthentication&quot;]' \
+  --from-literal=authentication_json_header='&quot;HTTP_X_TANGERINE_IDENTITY&quot;' \
+  --from-literal=authentication_json_header_jq_filter='&quot;.user&quot;'
+
+kubectl -n pulp patch pulp pulp --type merge \
+  -p '{&quot;spec&quot;:{&quot;custom_pulp_settings&quot;:&quot;pulp-sso-settings&quot;}}'
+</code></pre>
+<p>Keys are uppercased by the operator; values are Python literals. The identity
+class must be <strong>last</strong> in the authentication list; otherwise anonymous requests
+return <code>403</code> instead of <code>401</code> and the UI cannot distinguish "signed out" from
+"not permitted".</p>
+<p>For an all-in-one Pulp deployment, add the same settings to its settings file and
+restart the pods. Settings are read at startup.</p>
+<p>Restrict who can reach the Pulp API at the network layer. Only the ingress and
+the gateway should be able to connect. The <code>pulp</code> chart and the gateway chart
+include NetworkPolicy resources; verify they are enforced.</p>
+<h2 id="6-wire-traefik">6. Wire Traefik<a class="headerlink" href="#6-wire-traefik" title="Permanent link">&para;</a></h2>
+<p>The gateway creates two Middlewares:</p>
+<ol>
+<li><code>strip-identity</code> — removes any client-supplied <code>X-Tangerine-Identity</code>;</li>
+<li><code>forward-auth</code> — asks the gateway who the caller is and injects the header.</li>
+</ol>
+<p>Attach both to a dedicated <code>/pulp</code> router, strip-first:</p>
+<pre><code class="language-yaml">traefik.ingress.kubernetes.io/router.middlewares: pulp-tangerine-gateway-strip-identity@kubernetescrd,pulp-tangerine-gateway-forward-auth@kubernetescrd
+</code></pre>
+<p>With Pulp Operator, the operator creates a single Prefix <code>/</code> Ingress to
+<code>pulp-web-svc</code>. A middleware annotation on that object would also cover <code>/v2</code>
+and <code>/token</code>, which would break container registry pulls during a gateway
+outage. Replace it with two Ingresses that share the same host and TLS Secret:</p>
+<table>
+<thead>
+<tr>
+<th>Ingress</th>
+<th>Paths</th>
+<th>Middlewares</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pulp-api</code></td>
+<td><code>/pulp</code></td>
+<td>strip-identity, forward-auth</td>
+</tr>
+<tr>
+<td><code>pulp-registry</code></td>
+<td><code>/v2</code>, <code>/token</code></td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+<p>Do not attach the middlewares to <code>/v2</code> or <code>/token</code>. If you use a Traefik
+<code>IngressRoute</code> instead, apply them per route.</p>
+<p>Tangerine itself can keep a plain <code>/ui/</code> and <code>/sso/</code> router. Its Ingress priority
+must stay above Pulp's catch-all <code>/</code> route.</p>
+<h2 id="7-register-a-provider">7. Register a provider<a class="headerlink" href="#7-register-a-provider" title="Permanent link">&para;</a></h2>
+<p>Open <strong>Settings -&gt; SSO</strong> as a maintainer (a Pulp superuser). The panel shows
+providers, access-rule presets, an access-policy status card, an activity card,
+and an admin-only preview login.</p>
+<p>Provider fields common to all kinds:</p>
+<ul>
+<li><strong>Provider id</strong> — a short key used in URLs and rules.</li>
+<li><strong>Kind</strong> — Google, Microsoft Entra ID, Keycloak, or generic OIDC.</li>
+<li><strong>Issuer</strong> — the OIDC issuer URL.</li>
+<li><strong>Client ID</strong> and <strong>secret file name</strong> (not the value).</li>
+<li><strong>Scopes</strong> — usually <code>openid profile email</code>.</li>
+<li><strong>Username claim</strong> and optional prefix.</li>
+<li><strong>Group claim</strong> and role claim.</li>
+<li><strong>Baseline group/roles</strong>, access rules, strict mode, and domain policy.</li>
+</ul>
+<p>Use <strong>Discover</strong> to populate endpoints from the issuer. Use <strong>Preview login</strong> to
+compute the plan without writing any user, group, or role.</p>
+<h3 id="google-workspace">Google Workspace<a class="headerlink" href="#google-workspace" title="Permanent link">&para;</a></h3>
+<ol>
+<li>Create a <strong>Web application</strong> OAuth client in the Google Cloud console.</li>
+<li>Add the redirect URI <code>https://pulp.example.com/sso/callback</code>.</li>
+<li>Use issuer <code>https://accounts.google.com</code>.</li>
+<li>Scopes: <code>openid profile email</code>.</li>
+<li>Username claim: <code>email</code>; prefix <code>g-</code> is a useful convention.</li>
+<li>Require a verified email.</li>
+<li>Put the raw client secret in <code>google-client-secret</code>.</li>
+<li>For Workspace group sync, enable group lookup and mount a service-account JSON
+   key. Authorize its client ID for
+   <code>https://www.googleapis.com/auth/admin.directory.group.readonly</code> with
+   domain-wide delegation. The admin email must be a Workspace super admin.</li>
+<li>Optional: require the Google <code>hd</code> claim and list allowed domains.</li>
+</ol>
+<p>Google does not emit group membership in ID tokens; without the service account,
+Google sign-in is authentication-only.</p>
+<h3 id="microsoft-entra-id">Microsoft Entra ID<a class="headerlink" href="#microsoft-entra-id" title="Permanent link">&para;</a></h3>
+<ol>
+<li>Register an application; single tenant is recommended.</li>
+<li>Add the Web redirect URI <code>https://pulp.example.com/sso/callback</code>.</li>
+<li>Set the manifest <code>groupMembershipClaims</code> to <code>SecurityGroup</code>.</li>
+<li>Grant delegated <code>openid profile email User.Read GroupMember.Read.All</code> and
+   admin-consent it.</li>
+<li>For the group picker and directory sync, grant application
+   <code>Group.Read.All</code> and <code>User.Read.All</code>.</li>
+<li>Issuer: <code>https://login.microsoftonline.com/&lt;tenant-guid&gt;/v2.0</code>.</li>
+<li>Username claim: <code>preferred_username</code>; prefix <code>ms-</code>.</li>
+<li>Group claim: <code>groups</code>; role claim: <code>roles</code>.</li>
+<li>Put the secret <strong>value</strong> in <code>microsoft-client-secret</code>.</li>
+<li>Enable the Graph overage lookup if your tenants exceed the token group limit.</li>
+</ol>
+<p>Do not require <code>email_verified</code>; Entra generally does not emit it. Multi-tenant
+authorities (<code>common</code>, <code>organizations</code>, <code>consumers</code>) need an explicit
+<code>allowedTenants</code> GUID list.</p>
+<h3 id="keycloak">Keycloak<a class="headerlink" href="#keycloak" title="Permanent link">&para;</a></h3>
+<ol>
+<li>Create an OpenID client with confidential access type.</li>
+<li>Add <code>https://pulp.example.com/sso/callback</code> as a valid redirect URI.</li>
+<li>Use the realm issuer, for example
+   <code>https://keycloak.example.com/realms/pulp</code>.</li>
+<li>Scopes: <code>openid profile email</code>.</li>
+<li>Map the group claim to a client scope or protocol mapper.</li>
+<li>Put the client secret in a file referenced by the provider.</li>
+</ol>
+<p>Keycloak is a good local OIDC provider for development; it avoids committing a
+test key and works with the same gateway code path as production providers.</p>
+<h3 id="generic-oidc">Generic OIDC<a class="headerlink" href="#generic-oidc" title="Permanent link">&para;</a></h3>
+<p>Use this for any standards-compliant provider:</p>
+<ol>
+<li>Confirm <code>/.well-known/openid-configuration</code> is reachable from the gateway.</li>
+<li>Register the redirect URI.</li>
+<li>Choose issuer, client ID, secret file, scopes, and claims.</li>
+<li>If the issuer is plain HTTP, enable <code>gateway.allowHttpIssuers</code> only in a
+   disposable environment.</li>
+</ol>
+<h2 id="8-access-rules">8. Access rules<a class="headerlink" href="#8-access-rules" title="Permanent link">&para;</a></h2>
+<p>Access rules turn asserted claims into Pulp groups and roles.</p>
+<pre><code class="language-json">{
+  &quot;accessRules&quot;: [
+    {
+      &quot;claim&quot;: &quot;groups&quot;,
+      &quot;match&quot;: &quot;tangerine-admins@example.com&quot;,
+      &quot;group&quot;: &quot;tangerine-admins&quot;,
+      &quot;roles&quot;: [&quot;tangerine-admin-read//&quot;, &quot;tangerine-repository-admin//prn:...&quot;]
+    }
+  ],
+  &quot;baseline&quot;: { &quot;group&quot;: &quot;sso-users&quot;, &quot;roles&quot;: [&quot;tangerine-viewer//&quot;] },
+  &quot;strictGroups&quot;: true,
+  &quot;allowedEmailDomains&quot;: [&quot;example.com&quot;],
+  &quot;requireHostedDomain&quot;: true
+}
+</code></pre>
+<ul>
+<li>Rules match values from the configured claim.</li>
+<li>The baseline applies to every login that reaches the gateway and is <strong>not</strong> a
+  login gate.</li>
+<li>Strict mode removes undeclared memberships when the group claim is present. It
+  preserves protected groups and groups declared by other enabled providers.</li>
+<li>A missing claim means "no assertion", not "no groups".</li>
+<li>Domain policy runs before any user, group, or role write and applies to the
+  preview too.</li>
+<li>Group roles are reconciled to the union declared by all enabled providers.
+  Roles assigned outside that set survive.</li>
+<li>Higher tiers do not inherit the baseline viewer tier; scoped admins do not get
+  task, worker, or operations permissions.</li>
+</ul>
+<p>Restrict who can authenticate at the IdP. Entra uses Enterprise App
+<strong>Assignment required</strong>; Google uses OAuth app access or Internal consent. Direct
+assignment only authorizes sign-in; asserted groups still choose the tier.</p>
+<h2 id="9-pulp-roles-and-access-policies">9. Pulp roles and access policies<a class="headerlink" href="#9-pulp-roles-and-access-policies" title="Permanent link">&para;</a></h2>
+<p>The gateway creates or updates <code>tangerine-viewer</code>, <code>tangerine-maintainer</code>,
+<code>tangerine-admin</code>, <code>tangerine-admin-read</code>, and <code>tangerine-repository-admin</code> from
+installed plugin roles. Existing roles are never overwritten.</p>
+<p>Apply the read-only access policies once:</p>
+<pre><code class="language-sh">python gateway/scripts/bootstrap_access_policies.py --dry-run
+python gateway/scripts/bootstrap_access_policies.py --apply
+</code></pre>
+<p>The policies grant read access to users, roles, signing services, tasks,
+workers, and import/export for the admin group. Writes stay superuser-only. On a
+fresh Pulp, create missing policy records first with
+<code>gateway/scripts/apply_pulp_access_policies.py</code> inside the Pulp pod; Pulp rejects
+creating them over REST.</p>
+<p>Repository-scoped admins keep view/sync/scan permissions and write through the
+gateway's <code>/sso/scope/*</code> endpoints. They do not receive direct
+add/change/delete/modify repository permissions, which prevents them from
+changing trust fields such as a signing service directly.</p>
+<h2 id="10-directory-sync-and-deprovisioning">10. Directory sync and deprovisioning<a class="headerlink" href="#10-directory-sync-and-deprovisioning" title="Permanent link">&para;</a></h2>
+<p>Login-driven sync is the default. Optional scheduled discovery:</p>
+<ul>
+<li><code>sync-directory</code> fetches Entra app assignments/groups or Google mapped-group
+  members, deprovisions unauthorized users, and reactivates returning ones.</li>
+<li>A provider-scoped sync only considers users with an assertion for that
+  provider, so Google and Microsoft cannot deprovision each other's accounts.</li>
+<li><code>--dry-run</code> is the default; apply with <code>--apply</code> after reviewing the list.</li>
+<li><code>prune-identities</code> prunes from an operator-supplied directory snapshot.</li>
+</ul>
+<p>Deprovisioning removes SSO groups and dynamic scopes, disables the user, revokes
+gateway sessions, and keeps the managed marker. Login reactivates the user and
+reapplies groups, roles, and flags.</p>
+<p>Background reconciliation replays the last asserted groups/roles on a timer when
+enabled. It repairs manual drift; it does not discover IdP changes without a
+login.</p>
+<h2 id="11-verify">11. Verify<a class="headerlink" href="#11-verify" title="Permanent link">&para;</a></h2>
+<pre><code class="language-sh">curl -fsS https://pulp.example.com/sso/providers
+curl -fsS -o /dev/null -w '%{http_code}\n' https://pulp.example.com/sso/session   # 401 when signed out
+</code></pre>
+<p>Then:</p>
+<ol>
+<li>Open <code>/ui/</code>; provider buttons appear above the password form.</li>
+<li>Choose a provider; the browser navigates to <code>/sso/start?provider=...</code>.</li>
+<li>Complete the IdP login; the callback provisions the user and redirects to
+   <code>/ui/</code>.</li>
+<li>Confirm the Pulp user's groups, group roles, and <code>is_staff</code>/<code>is_superuser</code>.</li>
+<li>Open Settings -&gt; SSO and run a preview login; the diff must match the real
+   login.</li>
+<li>Sign out; the gateway revokes the session and clears Pulp's cookies.</li>
+<li>Disable a provider; it disappears from <code>/sso/providers</code> and existing sessions
+   are rejected on the next probe.</li>
+</ol>
+<h2 id="12-troubleshooting">12. Troubleshooting<a class="headerlink" href="#12-troubleshooting" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>unauthorized_client</code></td>
+<td>Redirect URI mismatch, client ID, or secret file</td>
+</tr>
+<tr>
+<td>Discovery fails</td>
+<td>Issuer URL, provider reachability, <code>allowHttpIssuers</code> for HTTP</td>
+</tr>
+<tr>
+<td>Google group search fails</td>
+<td>Admin SDK enabled, service-account delegation, admin email</td>
+</tr>
+<tr>
+<td>Entra <code>AADSTS50105</code></td>
+<td>User not assigned to the Enterprise App</td>
+</tr>
+<tr>
+<td>Groups missing</td>
+<td><code>groupMembershipClaims</code>, Graph consent, overage lookup</td>
+</tr>
+<tr>
+<td>Login succeeds but no roles</td>
+<td>Missing access rule or wrong claim value</td>
+</tr>
+<tr>
+<td>Username collision</td>
+<td>Account exists but is not in the managed group</td>
+</tr>
+<tr>
+<td><code>401</code> then <code>403</code> for anonymous</td>
+<td>Identity auth class is not last</td>
+</tr>
+<tr>
+<td>SSO login falls back to local admin</td>
+<td>Pulp still has a stale <code>sessionid</code>; the gateway should expire it</td>
+</tr>
+<tr>
+<td>Secret unreadable</td>
+<td>File name, Secret mount, and volume propagation</td>
+</tr>
+<tr>
+<td>Provider disabled but session works</td>
+<td>Check <code>/sso/session</code> and forwardAuth rejection</td>
+</tr>
+</tbody>
+</table>
+<h2 id="security-checklist">Security checklist<a class="headerlink" href="#security-checklist" title="Permanent link">&para;</a></h2>
+<ul>
+<li>[ ] Ingress strips <code>X-Tangerine-Identity</code> before forwardAuth.</li>
+<li>[ ] Pulp is reachable only through the ingress and the gateway.</li>
+<li>[ ] NetworkPolicy is enforced; verify from another namespace.</li>
+<li>[ ] <code>/v2</code> and <code>/token</code> do not use the gateway middlewares.</li>
+<li>[ ] Provider administration is restricted to trusted maintainers.</li>
+<li>[ ] The managed group is set on both the gateway and the UI config.</li>
+<li>[ ] The service account is dedicated and its password is in a Secret.</li>
+<li>[ ] Domain policy and strict mode are enabled deliberately.</li>
+<li>[ ] A preview login was reviewed before the first real login.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../privacy/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Privacy">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Privacy
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../signing/" class="md-footer__link md-footer__link--next" aria-label="Next: Signing">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Signing
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.top", "navigation.footer", "content.code.copy", "search.highlight", "search.suggest"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
