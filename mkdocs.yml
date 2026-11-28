@@ -1,4 +1,4 @@
-site_name: Tangerine
+site_name: Docs
 site_description: Tangerine is a modern, full-admin web console for Pulp with repositories, content, tasks, RBAC, and optional OIDC SSO.
 site_url: https://docs.oneinchlunch.com/
 docs_dir: docs
